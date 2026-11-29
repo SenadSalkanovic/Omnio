@@ -1,0 +1,67 @@
+{
+  "name": "oblaknest",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "server": "tsx server/src/index.ts",
+    "admin": "tsx admin/server.ts",
+    "build:web": "node scripts/build-web.mjs",
+    "models:fetch": "node scripts/fetch-models.mjs",
+    "dedupe": "tsx server/src/dedupeMedia.ts",
+    "dedupe:apply": "tsx server/src/dedupeMedia.ts --apply",
+    "check": "npm run check:server && npm run check:auth && npm run check:albums && npm run check:classify && npm run check:quota && npm run check:storage && npm run check:temporary-shares && npm run check:cors && npm run check:media && npm run check:ml && npm run check:dedupe && npm run check:timeline && npm run check:viewer && npm run check:appearance && npm run check:branding && npm run check:release",
+    "check:server": "tsc -p tsconfig.node.json --noEmit",
+    "check:auth": "tsx server/src/auth.check.ts",
+    "check:albums": "tsx server/src/albumAuth.check.ts",
+    "check:classify": "tsx server/src/classify.check.ts",
+    "check:storage": "tsx server/src/storage.check.ts",
+    "check:quota": "tsx server/src/quota.check.ts",
+    "check:cors": "tsx server/src/origins.ts",
+    "check:media": "tsx server/src/derivatives.check.ts",
+    "check:ml": "tsx server/src/ml.check.ts",
+    "check:dedupe": "tsx server/src/dedupe.check.ts",
+    "check:timeline": "tsx server/src/timeline.check.ts",
+    "check:viewer": "node web/checks/viewer.check.mjs",
+    "check:appearance": "node web/checks/appearance.check.mjs",
+    "check:branding": "tsx server/src/branding.check.ts",
+    "check:release": "node scripts/source-archive.check.mjs && node --experimental-vm-modules scripts/build-tools.check.mjs",
+    "format": "prettier --write .",
+    "build:temporary-share": "node scripts/build-temporary-share.mjs",
+    "check:temporary-shares": "tsx server/src/temporaryShares.check.ts",
+    "check:temporary-share-runtime": "node scripts/temporary-share-runtime.check.mjs",
+    "check:temporary-share-design": "node --import tsx web/checks/temporary-shares.design.check.mjs"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.1.3",
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^12.10.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.2.0",
+    "onnxruntime-node": "^1.24.3",
+    "sharp": "^0.35.3",
+    "tsx": "^4.20.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.3.0",
+    "esbuild": "^0.28.1",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.10.0": true,
+    "esbuild@0.28.1": true,
+    "onnxruntime-node@1.30.0": true
+  }
+}

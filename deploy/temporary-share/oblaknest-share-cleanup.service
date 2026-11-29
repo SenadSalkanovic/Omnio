@@ -1,0 +1,26 @@
+[Unit]
+Description=Remove expired OblakNest temporary share copies
+
+[Service]
+Type=oneshot
+User=@WRITER@
+Group=oblaknest-share
+RootDirectory=/opt/oblaknest-share/rootfs
+ExecStart=/runtime/bin/node /app/cleanup.mjs
+Environment=SHARE_ROOT=/shares
+Environment=OPENSSL_CONF=/dev/null
+BindPaths=/var/lib/oblaknest-shares:/shares
+ReadWritePaths=/shares
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateDevices=yes
+PrivateTmp=yes
+MountAPIVFS=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+MemoryMax=128M
+TasksMax=32

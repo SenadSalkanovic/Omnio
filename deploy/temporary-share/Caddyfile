@@ -1,0 +1,11 @@
+# Add this site block to the existing Caddyfile, after adding the DNS record.
+share.example.com {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy unix//run/oblaknest-share.sock {
+		# Always overwrite the client-supplied header, never append to it.
+		header_up X-Share-Client-IP {http.request.remote.host}
+		header_up -Authorization
+		header_up -X-Device-Id
+	}
+	# Do not enable access/body logs: never log passwords, cookies or link tokens.
+}

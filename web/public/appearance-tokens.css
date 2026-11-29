@@ -1,0 +1,27 @@
+/* Hallmark · dismissed 41 · viewer-ink only paints the dark viewer and photo badges; body ink is declared in themes.css */
+:root {
+  color-scheme: light;
+  --color-error: #a92d2d;
+  --color-success: #24664f;
+  --color-transparent: transparent;
+  --color-document-paper: #ffffff;
+  --color-document-ink: #23332e;
+  --font-code: ui-monospace, "Cascadia Code", "Liberation Mono", monospace;
+  --color-scrim: #10231bb3;
+  --color-viewer: #121a17;
+  --color-viewer-ink: #f3f8f4;
+  --color-viewer-muted: #bac8bf;
+  --color-viewer-button: #34463e;
+  --brand-ground: #122c36; --brand-cloud: #8de5c1;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-body);
+  --text-xs: .75rem; --text-sm: .875rem; --text-md: 1rem; --text-section: 1.25rem; --text-title: 1rem; --text-display: 1.875rem;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --container: 1520px; --radius-card: 12px; --radius-pill: 999px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --dur-micro: 120ms; --dur-short: 220ms; --ease-out: cubic-bezier(.16,1,.3,1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-error: #ffb3ad;
+}

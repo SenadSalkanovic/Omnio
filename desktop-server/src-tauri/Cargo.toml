@@ -1,0 +1,32 @@
+[package]
+name = "gallery-server-desktop"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+description = "OblakNest Server: hosts the cloud on this PC, with the admin panel"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "gallery_server_lib"
+# Desktop-only bundle targets, so no staticlib/cdylib for iOS/Android.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6", features = [] }
+
+[dependencies]
+tauri = { version = "2.11", features = ["tray-icon"] }
+tauri-plugin-dialog = "2.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Only for the folder picker's oneshot channel; tauri pulls tokio in anyway.
+tokio = { version = "1", features = ["sync"] }
+sha2 = "0.10"
+hex = "0.4"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

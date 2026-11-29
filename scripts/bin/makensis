@@ -1,0 +1,43 @@
+#!/bin/sh
+# A stand-in for a native `makensis`, so Tauri can build Windows installers on
+# Linux. Tauri runs `makensis` from PATH when the host is not Windows; this runs
+# the Windows NSIS under wine instead, because Arch has no NSIS package (AUR
+# only) and Tauri's own NSIS build needs no root to unpack.
+#
+# If your distro does have one, install it — a native makensis is used in
+# preference to this (see build-windows.sh) and needs none of the translation
+# below.
+#
+# Two things have to be translated, because Tauri writes Unix paths:
+#   * the script path in the arguments — makensis reads a leading "/" as an
+#     option character, so it must arrive as a Windows path;
+#   * the absolute paths inside the generated script — !include and File accept
+#     Windows form only, and wine maps the filesystem root to Z:.
+set -e
+
+NSIS_DIR="${NSIS_DIR:-$HOME/.cache/salko-oblak/nsis}"
+if [ ! -f "$NSIS_DIR/makensis.exe" ]; then
+  echo "No NSIS in $NSIS_DIR — run ./scripts/dev-setup.sh --windows first." >&2
+  exit 1
+fi
+command -v wine >/dev/null || { echo "wine is not installed." >&2; exit 1; }
+export WINEDEBUG="${WINEDEBUG:--all}"
+
+# Rebuild the argument list: real paths become Windows paths, everything else
+# (-V1, /silent, …) is passed through untouched.
+for arg do
+  shift
+  if [ -f "$arg" ]; then
+    case "$arg" in
+      *.nsi)
+        # Rewritten in place; Tauri regenerates this file on every build.
+        node -e 'const fs=require("fs"),f=process.argv[1];fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace(/"(\/[^"]*)"/g,(whole,p)=>fs.existsSync(p)?`"Z:${p.replaceAll("/","\\")}"`:whole))' "$arg"
+        ;;
+    esac
+    set -- "$@" "$(winepath -w "$arg")"
+  else
+    set -- "$@" "$arg"
+  fi
+done
+
+exec wine "$NSIS_DIR/makensis.exe" "$@"

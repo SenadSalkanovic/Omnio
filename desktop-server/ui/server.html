@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Server</title>
+    <link rel="icon" href="/icons/icon-192.png" />
+    <!-- Standalone stylesheet: this pane no longer shares the web app's
+         styles.css or the sync pane's sync.css. -->
+    <link rel="stylesheet" href="/server.css" />
+    <link rel="stylesheet" href="/appearance.css" />
+    <script src="/appearance-data.js"></script>
+    <script src="/theme-boot.js"></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brandMark">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="7" rx="2" />
+            <rect x="3" y="13" width="18" height="7" rx="2" />
+            <path d="M7 7.5h.01M7 16.5h.01" />
+          </svg>
+        </span>
+        <div class="brandText">
+          <strong>Server</strong>
+          <span>Local server setup</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <div class="navLabel">SERVER</div>
+        <button class="navItem active" data-view="status" type="button">Status</button>
+        <button class="navItem" data-view="settings" type="button">Settings</button>
+        <button class="navItem" data-view="advanced" type="button">Advanced</button>
+        <button class="navItem" data-view="log" type="button">Log</button>
+      </nav>
+
+      <div class="sidebarFoot">
+        <span class="stateDot" id="stateDot"></span>
+        <div id="uptime">Checking…</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Local server</p>
+          <h1>{{APP_NAME}} Server</h1>
+        </div>
+        <div class="row">
+          <button id="openAdmin" class="secondary" type="button">Administration</button>
+        </div>
+      </header>
+
+      <section class="view active" data-view="status">
+        <div class="statusHead">
+          <div>
+            <div id="status" data-state="off">Checking…</div>
+          </div>
+          <button id="toggle" type="button" class="primary big">Start</button>
+        </div>
+
+        <div id="addresses" class="hidden">
+          <div class="addressRow">
+            <div>
+              <label>On this computer</label>
+              <code id="apiUrl">http://127.0.0.1:4000</code>
+            </div>
+            <div class="row">
+              <button id="copyUrl" type="button" class="secondary">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="startError" class="error"></div>
+      </section>
+
+      <section class="view" data-view="settings">
+        <div class="viewHead">
+          <h2>Settings</h2>
+        </div>
+
+        <div class="section">
+          <h3>Administrator</h3>
+          <div class="twoUp">
+            <label>
+              Username
+              <input id="adminUsername" type="text" autocomplete="off" spellcheck="false" />
+            </label>
+            <label>
+              Password
+              <span class="withButton">
+                <input id="adminPassword" type="password" autocomplete="off" />
+                <button id="revealPassword" type="button" class="secondary">Show</button>
+                <button id="generatePassword" type="button" class="secondary">Generate</button>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Where the files are kept</h3>
+          <div class="withButton">
+            <input id="dataRoot" type="text" spellcheck="false" />
+            <button id="pickFolder" type="button" class="secondary">Choose…</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="row">
+            <button id="save" type="button" class="primary">Save &amp; restart</button>
+            <span class="hint" style="margin: 0">Applies to Settings and Advanced.</span>
+          </div>
+          <div id="saveError" class="error"></div>
+        </div>
+      </section>
+
+      <section class="view" data-view="advanced">
+        <div class="viewHead">
+          <h2>Advanced</h2>
+        </div>
+
+        <div class="section">
+          <h3>Network</h3>
+          <div class="twoUp">
+            <label>
+              Address to listen on
+              <input id="apiHost" type="text" spellcheck="false" />
+            </label>
+            <label>
+              Port
+              <input id="apiPort" type="number" min="1" max="65535" />
+            </label>
+          </div>
+          <div class="twoUp" style="margin-top: 20px">
+            <label>
+              Administration port
+              <input id="adminPort" type="number" min="1" max="65535" />
+            </label>
+            <label>
+              Extra allowed web origins
+              <input id="corsOrigins" type="text" spellcheck="false" placeholder="none" />
+            </label>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Storage &amp; sign-in</h3>
+          <label>
+            Folders the admin may put user storage in
+            <input id="storageRootAllowlist" type="text" spellcheck="false" placeholder="none" />
+          </label>
+          <label style="margin-top: 20px">
+            Sign-in secret
+            <span class="withButton">
+              <input id="jwtSecret" type="text" spellcheck="false" />
+              <button id="regenerateSecret" type="button" class="secondary">New</button>
+            </span>
+          </label>
+          <p class="hint" style="margin-top: 8px">Changing the sign-in secret signs everyone out of every device.</p>
+
+          <label class="choice">
+            <input id="autoStart" type="checkbox" />
+            <span>Start the server when this app opens</span>
+          </label>
+        </div>
+
+      </section>
+
+      <section class="view" data-view="log">
+        <div class="viewHead">
+          <h2>Log</h2>
+        </div>
+        <div class="row" style="margin-bottom: 16px">
+          <button id="copyLog" type="button" class="secondary">Copy</button>
+        </div>
+        <pre id="log" class="logPane">Nothing yet.</pre>
+      </section>
+    </main>
+
+    <script src="/server.js" type="module"></script>
+  </body>
+</html>

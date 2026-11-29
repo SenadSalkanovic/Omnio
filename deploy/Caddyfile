@@ -1,0 +1,43 @@
+# Reverse proxy in front of the gallery. Caddy terminates HTTPS (it obtains
+# and renews the certificate itself) and forwards to the API on loopback.
+#
+# Replace example.com with your own domain, point its DNS at this machine,
+# open ports 80 and 443, then:  caddy run --config deploy/Caddyfile
+#
+# The API deliberately binds 127.0.0.1 only (API_HOST in .env), so this file
+# is the only way in from the internet.
+
+# Global timeouts against "low and slow" clients (slowloris). read_body and
+# write are left out ON PURPOSE — they would cut off the large uploads and
+# downloads the gallery exists for.
+{
+	servers {
+		timeouts {
+			read_header 5s
+			idle 30s
+		}
+	}
+}
+
+www.example.com {
+	redir https://example.com{uri} permanent
+}
+
+example.com {
+	encode zstd gzip
+
+	# HSTS only. The remaining security headers (X-Frame-Options,
+	# X-Content-Type-Options, Referrer-Policy, CSP) are set by Express in
+	# server/src/security.ts — setting them here as well would deliver them
+	# to the client twice ("DENY, DENY").
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	# The admin API is localhost-only in the server too; this makes it
+	# invisible from the internet rather than merely forbidden.
+	@admin path /admin-api*
+	respond @admin 404
+
+	reverse_proxy 127.0.0.1:4000
+}

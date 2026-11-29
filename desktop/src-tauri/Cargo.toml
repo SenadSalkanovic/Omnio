@@ -1,0 +1,43 @@
+[package]
+name = "gallery-desktop"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+description = "Gallery Cloud desktop client with watched-folder auto-upload"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "gallery_desktop_lib"
+# Desktop-only bundle targets, so no staticlib/cdylib for iOS/Android.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6", features = [] }
+
+[dependencies]
+tauri = { version = "2.11", features = ["tray-icon"] }
+tauri-plugin-dialog = "2.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "rt-multi-thread", "sync", "time"] }
+futures-util = { version = "0.3", default-features = false }
+reqwest = { version = "0.12", default-features = false, features = [
+  "json",
+  "multipart",
+  "stream",
+  "rustls-tls",
+] }
+notify = "8"
+walkdir = "2"
+sha2 = "0.10"
+hex = "0.4"
+mime_guess = "2"
+uuid = { version = "1", features = ["v4"] }
+# Already in the tree via tauri; no clock feature, we only format a timestamp.
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

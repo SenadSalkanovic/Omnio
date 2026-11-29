@@ -1,0 +1,12 @@
+[Unit]
+Description=OblakNest temporary share proxy socket
+
+[Socket]
+ListenStream=/run/oblaknest-share.sock
+SocketUser=@WRITER@
+SocketGroup=oblaknest-share
+SocketMode=0660
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

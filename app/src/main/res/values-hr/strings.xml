@@ -1,0 +1,251 @@
+<resources>
+    <!-- Common actions -->
+    <string name="action_delete">Izbriši</string>
+    <string name="action_cancel">Odustani</string>
+    <string name="action_share">Podijeli</string>
+    <string name="action_back">Natrag</string>
+    <string name="action_create">Stvori</string>
+    <string name="action_pause">Pauza</string>
+    <string name="action_resume">Nastavi</string>
+    <string name="action_refresh">Osvježi</string>
+    <string name="action_search">Pretraži</string>
+    <string name="action_logout">Odjava</string>
+    <string name="action_sync">Sinkroniziraj</string>
+    <string name="action_favorite">Favorit</string>
+    <string name="action_upload">Prenesi</string>
+
+    <!-- Tabs -->
+    <string name="tab_pictures">Slike</string>
+    <string name="tab_drive">Drive</string>
+    <string name="tab_swipe">Swipe</string>
+    <string name="tab_albums">Albumi</string>
+
+    <!-- Shared albums (owner) -->
+    <string name="album_new">Novi album</string>
+    <string name="album_none">Još nema albuma. Stvori jedan i podijeli poveznicu.</string>
+    <string name="album_name_hint">Naziv albuma</string>
+    <string name="album_create">Stvori</string>
+    <string name="album_summary">%1$d stavki · %2$d osoba</string>
+    <string name="album_pending">· %1$d na čekanju</string>
+    <string name="album_share">Podijeli poveznicu</string>
+    <string name="album_share_link">Podijeli poveznicu na album</string>
+    <string name="album_delete_confirm">Izbrisati ovaj album i sav njegov sadržaj?</string>
+    <string name="album_close_joining">Zatvori pridruživanje</string>
+    <string name="album_reopen_link">Ponovno otvori pridruživanje</string>
+    <string name="album_no_items">U ovom albumu još nema fotografija.</string>
+    <string name="album_approve">Odobri</string>
+    <string name="album_reject">Odbij</string>
+    <string name="album_revoke">Ukini pristup</string>
+    <string name="album_restore">Vrati</string>
+    <string name="album_open">Otvori</string>
+    <string name="album_no_others">Još nema drugih albuma</string>
+    <string name="table_album">Album</string>
+    <string name="table_join_requests">Zahtjevi za pridruživanje</string>
+    <string name="table_action">Radnja</string>
+    <string name="photos">Fotografije</string>
+    <string name="items_count">%1$d stavki</string>
+
+    <!-- Login -->
+    <string name="device_id">ID uređaja</string>
+    <string name="server_url">Adresa poslužitelja</string>
+    <string name="username">Korisničko ime</string>
+    <string name="password">Lozinka</string>
+    <string name="new_password">Nova lozinka</string>
+    <string name="confirm_new_password">Potvrdi novu lozinku</string>
+    <string name="sign_in">Prijavi se</string>
+    <string name="signing_in">Prijava</string>
+    <string name="request_device_access">Zatraži pristup za uređaj</string>
+
+    <!-- Gallery -->
+    <string name="eyebrow_library">Knjižnica</string>
+    <string name="eyebrow_shared">Dijeljeno</string>
+    <string name="eyebrow_shared_album">Dijeljeni album</string>
+    <string name="eyebrow_clean_up">Čišćenje</string>
+
+    <string name="selected_count">Odabrano: %1$d</string>
+    <string name="photos_count">Fotografije: %1$d</string>
+    <string name="group_synced">%1$d · %2$d sinkronizirano</string>
+    <string name="group_pending">%1$d · %2$d čeka</string>
+    <string name="local_uploaded_note">%1$d lokalnih izvornika već je preneseno</string>
+    <string name="cd_selected">Odabrano</string>
+
+    <!-- Viewer -->
+    <string name="download_original">Preuzmi izvornik</string>
+
+    <!-- Swipe -->
+    <string name="no_cloud_photos">Nema fotografija u oblaku</string>
+    <string name="swipe_keep">Zadrži</string>
+    <string name="swipe_kept">%1$d zadržano</string>
+    <string name="swipe_marked">%1$d izbrisano</string>
+    <string name="swipe_not_uploaded">Nije preneseno</string>
+    <string name="swipe_marked_delete">Izbriši iz oblaka</string>
+    <string name="swipe_hint">Povucite lijevo za zahtjev za brisanje, desno za zadržavanje. Brisanje iz oblaka treba potvrditi.</string>
+
+    <!-- Drive -->
+    <string name="search_in_drive">Pretraži Drive</string>
+    <string name="my_drive">Moj Drive</string>
+    <string name="no_files">Nema datoteka</string>
+    <string name="new_folder">Nova mapa</string>
+    <string name="folder_name">Naziv mape</string>
+    <string name="drive_meta_folder">Mapa · izm. %1$s</string>
+    <string name="drive_meta_file">%1$s · %2$s · izm. %3$s</string>
+    <string name="drive_summary">%1$d datoteka · %2$s od %3$s iskorišteno</string>
+    <string name="action_get">Preuzmi</string>
+    <string name="table_name">Naziv</string>
+
+    <!-- Settings -->
+    <string name="settings">Postavke</string>
+    <string name="storage">Pohrana</string>
+    <string name="storage_of">od %1$s</string>
+    <string name="appearance">Izgled</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sustav</string>
+    <string name="theme_light">Svijetla</string>
+    <string name="theme_dark">Tamna</string>
+    <string name="language">Jezik</string>
+    <string name="language_system">Sustav</string>
+    <string name="backup">Sigurnosna kopija</string>
+    <string name="mode_manual">Ručno</string>
+    <string name="mode_interval">Interval</string>
+    <string name="mode_window">Raspored</string>
+    <string name="check_every">Provjeri svakih</string>
+    <string name="minutes">Minute</string>
+    <string name="hours">Sati</string>
+    <string name="from_hour">Od sata</string>
+    <string name="to_hour">Do sata</string>
+    <string name="upload_now">Prenesi sada</string>
+    <string name="on_this_phone">Na ovom telefonu</string>
+    <string name="delete_local_title">Izbriši lokalne izvornike nakon prijenosa</string>
+    <string name="delete_local_on">Preneseni izvornici uklanjaju se s ovog telefona</string>
+    <string name="delete_local_off">Preneseni izvornici ostaju na ovom telefonu</string>
+    <string name="keep_lowres_title">Zadrži kopije niske razlučivosti</string>
+    <string name="keep_lowres_subtitle">Nakon prijenosa izvornika koristi male lokalne preglede</string>
+    <string name="delete_uploaded_copies">Izbriši prenesene lokalne kopije (%1$d)</string>
+    <string name="server_sign_in">Poslužitelj i prijava</string>
+    <string name="update_login">Ažuriraj prijavu</string>
+
+    <!-- App update -->
+    <string name="app_update">Ažuriranje aplikacije</string>
+    <string name="app_update_current">Instalirana verzija %1$s</string>
+    <string name="app_update_up_to_date">Ažurirano</string>
+    <string name="app_update_check_short">Provjeri</string>
+    <string name="app_update_available">Dostupna je verzija %1$s</string>
+    <string name="app_update_install">Preuzmi i instaliraj</string>
+    <string name="app_update_downloading">Preuzimanje… %1$d%%</string>
+    <string name="schedule_manual_only">Samo ručni prijenos</string>
+    <string name="schedule_checks_every">Provjerava svakih %1$s</string>
+    <string name="schedule_checks_window">Provjerava svakih %1$s od %2$s do %3$s</string>
+    <string name="interval_15_sec">15 s</string>
+    <string name="interval_1_min">1 min</string>
+    <string name="interval_1_hour">1 sat</string>
+
+    <!-- Dates -->
+    <string name="date_today">Danas</string>
+    <string name="date_yesterday">Jučer</string>
+    <string name="date_unknown">Nepoznato</string>
+
+    <!-- Notifications -->
+    <string name="preparing_upload">Priprema prijenosa</string>
+    <string name="preparing_download">Priprema preuzimanja</string>
+    <string name="paused_label">Pauzirano</string>
+    <string name="notif_channel_drive">Prijenosi u Drive</string>
+    <string name="notif_upload_paused">Prijenos u Drive pauziran</string>
+    <string name="notif_uploading">Prijenos u Drive</string>
+    <string name="notif_uploading_photos">Prijenos fotografija …</string>
+    <string name="allow_background_button">Dopusti neograničen rad u pozadini</string>
+    <string name="notif_downloading">Preuzimanje iz Drivea</string>
+
+    <!-- Snackbar messages -->
+    <string name="msg_login_failed">Prijava nije uspjela</string>
+    <string name="msg_password_change_required">Odaberi svoju lozinku koju administrator ne zna.</string>
+    <string name="msg_passwords_no_match">Nove lozinke se ne podudaraju.</string>
+    <string name="msg_private_password_invalid">Upotrijebi 8–72 UTF-8 bajta i nemoj ponovno koristiti privremenu lozinku.</string>
+    <string name="msg_device_already_approved">Uređaj je već odobren. Prijavi se.</string>
+    <string name="msg_device_request_sent">Zahtjev poslan. Odobri ga u adminu, zatim se prijavi.</string>
+    <string name="msg_device_request_failed">Zahtjev za uređaj nije uspio</string>
+    <string name="msg_refresh_gallery_failed">Galeriju nije bilo moguće osvježiti</string>
+    <string name="msg_no_local_photos">Nema lokalnih fotografija za prijenos</string>
+    <string name="msg_upload_queued">Prijenos je u redu čekanja</string>
+    <string name="msg_refresh_drive_failed">Drive nije bilo moguće osvježiti</string>
+    <string name="msg_folder_failed">Stvaranje mape nije uspjelo</string>
+    <string name="msg_drive_upload_queued">Prijenos u Drive je u redu čekanja</string>
+    <string name="msg_upload_canceled">Prijenos otkazan</string>
+    <string name="msg_drive_download_queued">Preuzimanje iz Drivea je u redu čekanja</string>
+    <string name="msg_preview_failed">Pregled nije uspio</string>
+    <string name="msg_delete_failed">Brisanje nije uspjelo</string>
+    <string name="msg_favorite_failed">Favorite nije bilo moguće ažurirati</string>
+    <string name="msg_downloading_original">Preuzimanje izvornika</string>
+    <string name="msg_original_downloaded">Izvornik preuzet</string>
+    <string name="msg_download_failed">Preuzimanje nije uspjelo</string>
+    <string name="msg_preparing_share">Priprema dijeljenja</string>
+    <string name="msg_share_failed">Dijeljenje nije uspjelo</string>
+    <string name="msg_downloading_selected">Preuzimanje odabranih</string>
+    <string name="msg_selected_downloaded">Odabrane fotografije iz oblaka preuzete</string>
+    <string name="msg_preparing_local_delete">Priprema lokalnog brisanja</string>
+    <string name="msg_no_local_copies">Nema prenesenih lokalnih kopija za brisanje</string>
+    <string name="msg_local_copies_deleted">Prenesene lokalne kopije izbrisane</string>
+    <string name="msg_up_to_date">Koristiš najnoviju verziju</string>
+    <string name="msg_enable_install_source">Dopusti ovoj aplikaciji instaliranje ažuriranja, zatim pokušaj ponovno</string>
+    <string name="msg_update_failed">Ažuriranje nije uspjelo</string>
+    <string name="msg_albums_failed">Albume nije bilo moguće učitati</string>
+    <string name="appearance_palette">Shema boja</string>
+    <string name="appearance_style">Tema sučelja</string>
+    <string name="palette_forest">Šumska</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_sand">Pješčana</string>
+    <string name="palette_graphite">Grafit</string>
+    <string name="palette_oled">OLED</string>
+    <string name="palette_midnight">Ponoćna</string>
+    <string name="palette_burgundy">Bordo</string>
+    <string name="palette_mono">Mono</string>
+    <string name="style_classic">Klasična</string>
+    <string name="style_terminal">Terminal</string>
+    <string name="style_minimal">Minimalizam</string>
+    <string name="style_bohemian">Bohemian</string>
+    <string name="style_maximal">Maksimalizam</string>
+    <string name="palette_phosphor">Tamno zelena</string>
+
+    <!-- Password-protected 24-hour sharing. -->
+    <string name="temp_share_title">Podijeli na 24 sata</string>
+    <string name="temp_share_description">Podijeli %1$d datoteka. Nakon 24 sata brišu se samo privremene kopije. Kopije se računaju u kvotu. Lozinku pošalji odvojeno.</string>
+    <string name="temp_share_password_hint">Najmanje 12 znakova, najviše 72 UTF-8 bajta.</string>
+    <string name="temp_share_selection_error">Odaberi 1–500 datoteka. Mape se ne mogu dijeliti.</string>
+    <string name="temp_share_upload_first">Odabrane fotografije i videozapise prvo prenesi u Gallery, zatim izradi poveznicu.</string>
+    <string name="temp_share_failed">Poveznicu nije moguće pripremiti. Provjeri vezu i pokušaj ponovo.</string>
+    <string name="temp_share_preparing">Pripremam odvojene kopije…</string>
+    <string name="temp_share_revoking">Opozivam poveznicu…</string>
+    <string name="temp_share_until">Dostupno do %1$s</string>
+    <string name="temp_share_link">Poveznica za dijeljenje</string>
+    <string name="temp_share_copy">Kopiraj poveznicu</string>
+    <string name="temp_share_copied">Poveznica kopirana</string>
+    <string name="temp_share_send">Podijeli poveznicu</string>
+    <string name="temp_share_revoke">Opozovi poveznicu</string>
+    <string name="temp_share_retry">Pokušaj ponovo</string>
+    <string name="temp_share_create">Izradi poveznicu</string>
+    <string name="temp_share_close">Zatvori</string>
+    <string name="temp_share_unavailable">Poveznica je istekla ili je opozvana.</string>
+    <string name="temp_share_select">Odaberi</string>
+    <string name="appearance_web_styles_hint">Isti stilovi sučelja kao na webu. Palete boja odabiru se zasebno.</string>
+    <string name="settings_storage_phone">Pohrana i ovaj telefon</string>
+    <string name="settings_appearance_language">Izgled i jezik</string>
+    <string name="settings_account_server">Račun i poslužitelj</string>
+    <string name="settings_about_updates">O aplikaciji i ažuriranja</string>
+    <string name="action_enable">Omogući</string>
+    <string name="delete_local_confirm">Nakon prijenosa izvornici se mogu ukloniti s ovog telefona. Izvornici u oblaku ostaju. Izvanmrežni pregledi nisu sigurnosne kopije pune kvalitete.</string>
+    <string name="delete_cloud_title">Izbrisati iz oblaka?</string>
+    <string name="delete_cloud_confirm">Izbrisati „%1$s” iz biblioteke u oblaku? To se u aplikaciji ne može poništiti.</string>
+    <string name="delete_drive_confirm">Izbrisati „%1$s” iz Drivea? Mape i njihov sadržaj bit će izbrisani. To se u aplikaciji ne može poništiti.</string>
+    <string name="preview_title">Pregled datoteke</string>
+    <string name="preview_loading">Učitavanje pregleda…</string>
+    <string name="preview_unavailable">Ovdje nije moguće prikazati ovu datoteku. Preuzmite je ili otvorite drugom aplikacijom.</string>
+    <string name="preview_too_large">Datoteka je prevelika za pregled u aplikaciji. Preuzmite je.</string>
+    <string name="preview_open_with">Otvori drugom aplikacijom</string>
+    <string name="preview_page">Stranica %1$d od %2$d</string>
+    <string name="preview_previous">Prethodna stranica</string>
+    <string name="preview_next">Sljedeća stranica</string>
+    <string name="preview_text_limit">Prikazano je prvih 256 KB.</string>
+    <string name="preview_empty">Datoteka je prazna.</string>
+    <string name="preview_failed">Pregled nije moguće učitati. Pokušajte ponovno, preuzmite datoteku ili je otvorite drugom aplikacijom.</string>
+    <string name="preview_retry">Pokušaj ponovno</string>
+    <string name="delete_phone_confirm">Izbrisati „%1$s” s ovog telefona?</string>
+</resources>

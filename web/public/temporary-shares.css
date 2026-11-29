@@ -1,0 +1,216 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: existing Gallery (by request) · redesign: restyle · scope: app · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, inherit the selected Gallery theme and reserve hierarchy for password, link and revocation */
+/* Hallmark · finish-review: subagent · 1 finding · 1 resolved · gap: none · static Floor 0 FAIL · Reflex 0 */
+:root {
+  --share-dialog-width: 36rem;
+}
+html,
+body {
+  overflow-x: clip;
+}
+.temporaryShareDialog {
+  height: fit-content;
+  min-height: 0;
+  animation: none;
+  width: min(var(--share-dialog-width), calc(100% - var(--space-lg) * 2));
+  max-height: calc(100dvh - var(--space-lg) * 2);
+  overflow-y: auto;
+  padding: var(--space-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--look-radius);
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-body);
+}
+.temporaryShareDialog::backdrop {
+  background: var(--color-scrim);
+}
+.temporaryShareHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+.temporaryShareDialog h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  font-size: var(--text-section);
+  font-weight: var(--look-heading-weight);
+}
+.temporaryShareDialog p {
+  margin: 0 0 var(--space-lg);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.temporaryShareDialog form {
+  display: grid;
+  gap: var(--space-lg);
+}
+.temporaryShareDialog label {
+  display: grid;
+  gap: var(--space-xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.temporaryShareDialog input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--look-control-radius);
+  font: inherit;
+  font-size: 16px;
+}
+.temporaryShareDialog input:hover {
+  border-color: var(--color-ink-2);
+}
+.temporaryShareDialog input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+.temporaryShareDialog input[readonly] {
+  background: var(--color-paper-2);
+}
+.temporaryShareDialog button {
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--look-control-radius);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.temporaryShareDialog button.primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border: 1px solid var(--color-accent);
+}
+.temporaryShareDialog button.primary:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+.temporaryShareDialog button.secondary {
+  background: var(--color-transparent);
+  color: var(--color-ink-2);
+  border: 1px solid var(--color-rule-strong);
+}
+.temporaryShareDialog button.secondary:hover {
+  background: var(--color-paper-2);
+}
+.temporaryShareDialog button.danger {
+  background: var(--color-transparent);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+}
+.temporaryShareDialog button.danger:hover {
+  background: var(--color-paper-2);
+}
+.temporaryShareDialog button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.temporaryShareDialog button:disabled {
+  background: var(--color-paper-3);
+  border-color: var(--color-rule-strong);
+  color: var(--color-muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.temporaryShareDialog :where(button, input):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.temporaryShareDialog input:focus-visible {
+  outline-offset: -3px;
+}
+.temporaryShareDialog [role="status"] {
+  margin-top: var(--space-lg);
+  overflow-wrap: anywhere;
+}
+.temporaryShareDialog [role="status"]:empty {
+  display: none;
+}
+.temporaryShareDialog [data-state="error"] {
+  color: var(--color-error);
+}
+.temporaryShareResult {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.temporaryShareResult input {
+  flex-basis: 100%;
+}
+.temporaryShareRow {
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-rule);
+}
+.temporaryShareMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  margin-bottom: var(--space-sm);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.temporaryShareMeta span:nth-child(2) {
+  color: var(--color-ink);
+}
+.temporaryShareActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+@media (max-width: 600px) {
+  .temporaryShareDialog {
+    width: calc(100% - var(--space-md) * 2);
+    padding: var(--space-lg);
+  }
+  .temporaryShareHead {
+    align-items: flex-start;
+    gap: var(--space-sm);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .temporaryShareDialog button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.driveRow:has(.temporaryShare) .driveMeta {
+  grid-column: 1 / -1;
+}
+.driveRow:has(.temporaryShare) .download {
+  grid-row: 3;
+  grid-column: 1;
+}
+.driveRow:has(.temporaryShare) .delete {
+  grid-row: 3;
+  grid-column: 2;
+}
+.driveRow .temporaryShare {
+  grid-row: 4;
+  grid-column: 1 / -1;
+  min-width: 0;
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .driveRow .temporaryShare {
+    padding: var(--space-xs);
+    font-size: var(--text-xs);
+  }
+}
+
+.temporaryShareDialog [hidden] {
+  display: none !important;
+}

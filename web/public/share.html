@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a0a0b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="stylesheet" href="/share.css" />
+    <link rel="stylesheet" href="/appearance.css" />
+    <script src="/appearance-data.js"></script>
+    <title>Shared Album</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Shared Album" />
+    <meta property="og:description" content="Someone shared an album with you." />
+    <meta property="og:image" content="/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Blocking on purpose: sets data-theme before first paint. -->
+    <script src="/theme-boot.js"></script>
+  </head>
+  <body>
+    <header class="publicHeader"><div class="publicBrand"><img src="/icons/icon-192.png" alt="" width="32" height="32"/><span>{{APP_NAME}}</span></div><span class="publicBadge">Shared album</span></header>
+    <main id="screen"></main>
+    <input id="filePicker" type="file" accept="image/*,video/*" multiple hidden />
+    <script src="/share.js" type="module"></script>
+    <a href="./source.html">License</a>
+  </body>
+</html>

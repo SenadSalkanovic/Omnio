@@ -1,0 +1,12 @@
+[Unit]
+Description=Clean temporary shares every minute, independently of Gallery
+
+[Timer]
+OnBootSec=20s
+OnCalendar=minutely
+AccuracySec=1s
+Persistent=yes
+Unit=oblaknest-share-cleanup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,39 @@
+[Unit]
+Description=Isolated OblakNest temporary share reader
+Requires=oblaknest-share.socket
+After=oblaknest-share.socket
+
+[Service]
+Type=simple
+User=oblaknest-share
+Group=oblaknest-share
+RootDirectory=/opt/oblaknest-share/rootfs
+WorkingDirectory=/app
+ExecStart=/runtime/bin/node /app/server.mjs
+Environment=NODE_ENV=production
+# Conda's compiled OpenSSL configuration path is outside the chroot.
+Environment=OPENSSL_CONF=/dev/null
+Environment=SHARE_ORIGIN=https://share.example.com
+Environment=SHARE_ROOT=/shares
+Environment=SHARE_WEB_ROOT=/app/public
+BindReadOnlyPaths=/var/lib/oblaknest-shares/published:/shares/published
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateDevices=yes
+PrivateTmp=yes
+MountAPIVFS=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=yes
+UMask=0077
+MemoryMax=256M
+TasksMax=64
+CPUQuota=100%
+Restart=on-failure
+RestartSec=5

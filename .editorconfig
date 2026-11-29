@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.{js,mjs,ts,css,html,json,webmanifest}]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+# Composables are PascalCase by convention.
+ktlint_function_naming_ignore_when_annotated_with = Composable, Preview
+# Existing code favors long single lines; auto-wrap can't fix most violations
+# and would fail the format run.
+max_line_length = off

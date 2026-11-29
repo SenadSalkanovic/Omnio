@@ -1,0 +1,12 @@
+* text=auto
+*.sh text eol=lf
+/gradlew text eol=lf
+*.bat text eol=crlf
+
+/.codegraph export-ignore
+/.umlith export-ignore
+/.claude export-ignore
+/.env export-ignore
+/data export-ignore
+/local.properties export-ignore
+/Set-up export-ignore

@@ -1,0 +1,98 @@
+# --- Secrets and machine-local config -----------------------------------
+.env
+.env.*
+!.env.example
+.envrc
+local.properties
+release.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.kdbx
+
+# --- Runtime data (the whole point of a backup, never of a commit) -------
+# SQLite database + every uploaded original, thumbnail and Drive file.
+/data
+# PID files and logs written by deploy/deploy.sh.
+/run
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+
+# --- Generated output ---------------------------------------------------
+# Built web app: `npm run build:web` regenerates it, deploy/deploy.sh runs
+# that on every deploy, and the desktop build reuses the same output.
+/web/dist
+/build
+/app/build
+/captures
+*.apk
+*.aab
+*.apks
+*.AppImage
+*.deb
+*.msi
+*.tar.gz
+# Security-scan reports (~7 MB of generated JSON/SARIF).
+/review
+
+# --- Dependencies and toolchains ----------------------------------------
+/node_modules
+.gradle
+.kotlin
+.externalNativeBuild
+.cxx
+*.exe
+*.dll
+
+# --- Tauri desktop apps (client: desktop/, host: desktop-server/) --------
+/desktop/node_modules
+/desktop/dist
+/desktop/src-tauri/target
+/desktop/src-tauri/gen
+/desktop-server/node_modules
+/desktop-server/dist
+/desktop-server/src-tauri/target
+/desktop-server/src-tauri/gen
+# The bundled server (Node + deps, ~hundreds of MB), rebuilt by
+# scripts/stage-server.mjs on every package. The directory itself stays so the
+# resource glob in tauri.conf.json always matches.
+/desktop-server/src-tauri/server-app/*
+!/desktop-server/src-tauri/server-app/.gitkeep
+
+# The folder handed to a user: built installers, not source. Rebuilt by
+# scripts/package-release.mjs, so there is nothing here worth versioning.
+/Set-up/
+
+# --- Editors and local tooling ------------------------------------------
+.idea
+*.iml
+.claude
+.DS_Store
+/.codegraph/
+/.hallmark/
+/.playwright-mcp/
+/.umlith/
+/.npm/
+/CLAUDE.md
+/REVIEW.md
+
+# Private deployment records, design drafts and local artwork.
+/docs/DEPLOYMENT_*.md
+/docs/WEB_REDESIGN.md
+/docs/WEB_SERVER_REBUILD_PLAN.md
+/docs/superpowers/
+/branding/New folder/
+/branding/login.png
+/branding/salko_oblak_logo.*
+/branding/salkospace.png
+/web/public/images/login.jpg
+/web/public/images/landscape.jpg

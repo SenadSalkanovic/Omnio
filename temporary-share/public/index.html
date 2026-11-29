@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="sl" data-theme="light" data-palette="mono" data-style="classic">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Z geslom zaščitene datoteke za prenos, na voljo 24 ur." />
+    <title>OblakNest: Deljeno za 24 ur</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="shareHeader">
+      <div class="shareBrand">
+        <svg
+          class="shareBrandMark"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 1024 1024"
+          width="36"
+          height="36"
+          aria-hidden="true"
+        >
+          <rect class="markGround" x="48" y="48" width="928" height="928" rx="224" />
+          <path class="markCloud" d="M298 594a132 132 0 0 1-10-263 224 224 0 0 1 428 12 126 126 0 0 1-6 251Z" />
+          <path
+            class="markTrail"
+            d="M302 662q210 152 420 0M350 744q162 112 324 0"
+            stroke-width="36"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>OblakNest</span>
+      </div>
+      <span class="shareWindow">Deljeno za 24 ur</span>
+    </header>
+    <main class="sharePanel">
+      <aside class="shareIntro" aria-hidden="true">
+        <svg class="shareLandscape" viewBox="0 0 480 600" preserveAspectRatio="xMidYMid slice">
+          <rect class="landSky" width="480" height="600" />
+          <circle class="landSun" cx="350" cy="140" r="52" />
+          <path class="landFar" d="M-80 450 165 100 370 400 500 260 600 600H-80Z" />
+          <path class="landSnow" d="m165 100-75 107 68-33 48 25 26-1Z" />
+          <path class="landNear" d="M-60 600 140 340 260 450 390 280 580 600Z" />
+          <path class="landLake" d="M-50 530q250-80 580 0v80H-50Z" />
+        </svg>
+        <div>
+          <span>DELI TRENUTEK</span>
+          <h2>Deljeno s tabo.<br />Na voljo 24 ur.</h2>
+        </div>
+      </aside>
+      <div class="shareContent">
+        <h1>Datoteke, deljene s tabo</h1>
+        <p>Za dostop potrebuješ povezavo in geslo pošiljatelja. Po izteku se začasne kopije izbrišejo.</p>
+        <form id="unlock">
+          <label for="password">Geslo</label>
+          <div class="unlock">
+            <input id="password" type="password" autocomplete="current-password" aria-describedby="status" required />
+            <button type="submit">Odkleni</button>
+          </div>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+        <section id="files" hidden aria-label="Datoteke za prenos"></section>
+        <noscript><p>Za odklep datotek vključi JavaScript v brskalniku.</p></noscript>
+      </div>
+    </main>
+    <footer class="shareFooter">
+      <p>Datoteke prenesi samo, če zaupaš pošiljatelju.</p>
+    </footer>
+  </body>
+</html>

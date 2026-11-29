@@ -1,0 +1,12 @@
+node_modules
+web/dist
+data
+review
+branding
+app/build
+.gradle
+.idea
+.codegraph
+.kotlin
+package-lock.json
+*.md

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="gallery_cloud.xml"/>
+        <exclude domain="sharedpref" path="gallery_cloud_secure.xml"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="gallery_cloud.xml"/>
+        <exclude domain="sharedpref" path="gallery_cloud_secure.xml"/>
+    </device-transfer>
+</data-extraction-rules>

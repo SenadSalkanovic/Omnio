@@ -1,0 +1,252 @@
+<resources>
+    <!-- Common actions -->
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_share">Share</string>
+    <string name="action_back">Back</string>
+    <string name="action_create">Create</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_search">Search</string>
+    <string name="action_logout">Logout</string>
+    <string name="action_sync">Sync</string>
+    <string name="action_favorite">Favorite</string>
+    <string name="action_upload">Upload</string>
+
+    <!-- Tabs -->
+    <string name="tab_pictures">Pictures</string>
+    <string name="tab_drive">Drive</string>
+    <string name="tab_swipe">Swipe</string>
+    <string name="tab_albums">Albums</string>
+
+    <!-- Shared albums (owner) -->
+    <string name="album_new">New album</string>
+    <string name="album_none">No albums yet. Create one and share the link.</string>
+    <string name="album_name_hint">Album name</string>
+    <string name="album_create">Create</string>
+    <string name="album_summary">%1$d items · %2$d people</string>
+    <string name="album_pending">· %1$d pending</string>
+    <string name="album_share">Share link</string>
+    <string name="album_share_link">Share album link</string>
+    <string name="album_delete_confirm">Delete this album and everything in it?</string>
+    <string name="album_close_joining">Close joining</string>
+    <string name="album_reopen_link">Reopen joining</string>
+    <string name="album_no_items">No photos in this album yet.</string>
+    <string name="album_approve">Approve</string>
+    <string name="album_reject">Reject</string>
+    <string name="album_revoke">Revoke</string>
+    <string name="album_restore">Restore</string>
+    <string name="album_open">Open</string>
+    <string name="album_no_others">No other albums yet</string>
+    <string name="table_album">Album</string>
+    <string name="table_join_requests">Join requests</string>
+    <string name="table_action">Action</string>
+    <string name="photos">Photos</string>
+    <string name="items_count">%1$d items</string>
+
+    <!-- Login -->
+    <string name="device_id">Device ID</string>
+    <string name="server_url">Server URL</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="new_password">New password</string>
+    <string name="confirm_new_password">Confirm new password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="signing_in">Signing in</string>
+    <string name="request_device_access">Request device access</string>
+
+    <!-- Section eyebrows -->
+    <string name="eyebrow_library">Library</string>
+    <string name="eyebrow_shared">Shared</string>
+    <string name="eyebrow_shared_album">Shared album</string>
+    <string name="eyebrow_clean_up">Clean up</string>
+
+    <!-- Gallery -->
+    <string name="selected_count">%1$d selected</string>
+    <string name="photos_count">%1$d photos</string>
+    <string name="group_synced">%1$d · %2$d synced</string>
+    <string name="group_pending">%1$d · %2$d pending</string>
+    <string name="local_uploaded_note">%1$d local originals already uploaded</string>
+    <string name="cd_selected">Selected</string>
+
+    <!-- Viewer -->
+    <string name="download_original">Download original</string>
+
+    <!-- Swipe -->
+    <string name="no_cloud_photos">No cloud photos</string>
+    <string name="swipe_keep">Keep</string>
+    <string name="swipe_kept">%1$d kept</string>
+    <string name="swipe_marked">%1$d deleted</string>
+    <string name="swipe_not_uploaded">Not uploaded</string>
+    <string name="swipe_marked_delete">Delete from cloud</string>
+    <string name="swipe_hint">Swipe left to request deletion, right to keep. Deleting from the cloud requires confirmation.</string>
+
+    <!-- Drive -->
+    <string name="search_in_drive">Search in Drive</string>
+    <string name="my_drive">My Drive</string>
+    <string name="no_files">No files</string>
+    <string name="new_folder">New folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="drive_meta_folder">Folder · mod %1$s</string>
+    <string name="drive_meta_file">%1$s · %2$s · mod %3$s</string>
+    <string name="drive_summary">%1$d items · %2$s of %3$s used</string>
+    <string name="action_get">Download</string>
+    <string name="table_name">Name</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="storage">Storage</string>
+    <string name="storage_of">of %1$s</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="backup">Backup</string>
+    <string name="mode_manual">Manual</string>
+    <string name="mode_interval">Interval</string>
+    <string name="mode_window">Scheduled hours</string>
+    <string name="check_every">Check every</string>
+    <string name="minutes">Minutes</string>
+    <string name="hours">Hours</string>
+    <string name="from_hour">From hour</string>
+    <string name="to_hour">To hour</string>
+    <string name="upload_now">Upload now</string>
+    <string name="on_this_phone">On This Phone</string>
+    <string name="delete_local_title">Delete local originals after upload</string>
+    <string name="delete_local_on">Uploaded originals are removed from this phone</string>
+    <string name="delete_local_off">Uploaded originals stay on this phone</string>
+    <string name="keep_lowres_title">Keep low-res copies</string>
+    <string name="keep_lowres_subtitle">Use tiny local previews after originals upload</string>
+    <string name="delete_uploaded_copies">Delete %1$d uploaded local copies</string>
+    <string name="server_sign_in">Server and sign-in</string>
+    <string name="update_login">Update login</string>
+
+    <!-- App update -->
+    <string name="app_update">App update</string>
+    <string name="app_update_current">Installed version %1$s</string>
+    <string name="app_update_up_to_date">Up to date</string>
+    <string name="app_update_check_short">Check</string>
+    <string name="app_update_available">Version %1$s available</string>
+    <string name="app_update_install">Download and install</string>
+    <string name="app_update_downloading">Downloading… %1$d%%</string>
+    <string name="schedule_manual_only">Manual upload only</string>
+    <string name="schedule_checks_every">Checks every %1$s</string>
+    <string name="schedule_checks_window">Checks every %1$s from %2$s to %3$s</string>
+    <string name="interval_15_sec">15 sec</string>
+    <string name="interval_1_min">1 min</string>
+    <string name="interval_1_hour">1 hour</string>
+
+    <!-- Dates -->
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="date_unknown">Unknown</string>
+
+    <!-- Notifications -->
+    <string name="preparing_upload">Preparing upload</string>
+    <string name="preparing_download">Preparing download</string>
+    <string name="paused_label">Paused</string>
+    <string name="notif_channel_drive">Drive transfers</string>
+    <string name="notif_upload_paused">Drive upload paused</string>
+    <string name="notif_uploading">Uploading to Drive</string>
+    <string name="notif_uploading_photos">Uploading photos…</string>
+    <string name="allow_background_button">Allow unrestricted background use</string>
+    <string name="notif_downloading">Downloading from Drive</string>
+
+    <!-- Snackbar messages -->
+    <string name="msg_login_failed">Login failed</string>
+    <string name="msg_password_change_required">Choose a private password that the admin does not know.</string>
+    <string name="msg_passwords_no_match">The new passwords do not match.</string>
+    <string name="msg_private_password_invalid">Use 8–72 UTF-8 bytes and do not reuse the temporary password.</string>
+    <string name="msg_device_already_approved">Device already approved. Sign in.</string>
+    <string name="msg_device_request_sent">Device request sent. Approve it in admin, then sign in.</string>
+    <string name="msg_device_request_failed">Device request failed</string>
+    <string name="msg_refresh_gallery_failed">Could not refresh gallery</string>
+    <string name="msg_no_local_photos">No local photos to upload</string>
+    <string name="msg_upload_queued">Upload queued</string>
+    <string name="msg_refresh_drive_failed">Could not refresh drive</string>
+    <string name="msg_folder_failed">Folder failed</string>
+    <string name="msg_drive_upload_queued">Drive upload queued</string>
+    <string name="msg_upload_canceled">Upload canceled</string>
+    <string name="msg_drive_download_queued">Drive download queued</string>
+    <string name="msg_preview_failed">Preview failed</string>
+    <string name="msg_delete_failed">Delete failed</string>
+    <string name="msg_favorite_failed">Could not update favorite</string>
+    <string name="msg_downloading_original">Downloading original</string>
+    <string name="msg_original_downloaded">Original downloaded</string>
+    <string name="msg_download_failed">Download failed</string>
+    <string name="msg_preparing_share">Preparing share</string>
+    <string name="msg_share_failed">Share failed</string>
+    <string name="msg_downloading_selected">Downloading selected</string>
+    <string name="msg_selected_downloaded">Selected cloud photos downloaded</string>
+    <string name="msg_preparing_local_delete">Preparing local delete</string>
+    <string name="msg_no_local_copies">No uploaded local copies need deletion</string>
+    <string name="msg_local_copies_deleted">Uploaded local copies deleted</string>
+    <string name="msg_up_to_date">You are on the latest version</string>
+    <string name="msg_enable_install_source">Allow this app to install updates, then try again</string>
+    <string name="msg_update_failed">Update failed</string>
+    <string name="msg_albums_failed">Could not load albums</string>
+    <string name="appearance_palette">Color palette</string>
+    <string name="appearance_style">Interface style</string>
+    <string name="palette_forest">Forest</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_sand">Sand</string>
+    <string name="palette_graphite">Graphite</string>
+    <string name="palette_oled">OLED</string>
+    <string name="palette_midnight">Midnight</string>
+    <string name="palette_burgundy">Burgundy</string>
+    <string name="palette_mono">Mono</string>
+    <string name="style_classic">Classic</string>
+    <string name="style_terminal">Terminal</string>
+    <string name="style_minimal">Minimalism</string>
+    <string name="style_bohemian">Bohemian</string>
+    <string name="style_maximal">Maximalism</string>
+    <string name="palette_phosphor">Dark green</string>
+
+    <!-- Password-protected 24-hour sharing. -->
+    <string name="temp_share_title">Share for 24 hours</string>
+    <string name="temp_share_description">Share %1$d files. Only temporary copies are deleted after 24 hours. Copies count towards your quota. Send the password separately.</string>
+    <string name="temp_share_password_hint">At least 12 characters, at most 72 UTF-8 bytes.</string>
+    <string name="temp_share_selection_error">Select 1–500 files. Folders cannot be shared.</string>
+    <string name="temp_share_upload_first">Upload the selected photos and videos to Gallery first, then create a link.</string>
+    <string name="temp_share_failed">Could not prepare the link. Check the connection and try again.</string>
+    <string name="temp_share_preparing">Preparing independent copies…</string>
+    <string name="temp_share_revoking">Revoking the link…</string>
+    <string name="temp_share_until">Available until %1$s</string>
+    <string name="temp_share_link">Share link</string>
+    <string name="temp_share_copy">Copy link</string>
+    <string name="temp_share_copied">Link copied</string>
+    <string name="temp_share_send">Share link</string>
+    <string name="temp_share_revoke">Revoke link</string>
+    <string name="temp_share_retry">Try again</string>
+    <string name="temp_share_create">Create link</string>
+    <string name="temp_share_close">Close</string>
+    <string name="temp_share_unavailable">The link has expired or was revoked.</string>
+    <string name="temp_share_select">Select</string>
+    <string name="appearance_web_styles_hint">The same interface styles as on the web. Colour palettes are selected separately.</string>
+    <string name="settings_storage_phone">Storage &amp; this phone</string>
+    <string name="settings_appearance_language">Appearance &amp; language</string>
+    <string name="settings_account_server">Account &amp; server</string>
+    <string name="settings_about_updates">About &amp; updates</string>
+    <string name="action_enable">Enable</string>
+    <string name="delete_local_confirm">After upload, originals can be removed from this phone. Cloud originals remain. Offline previews are not full-quality backups.</string>
+    <string name="delete_cloud_title">Delete from cloud?</string>
+    <string name="delete_cloud_confirm">Delete “%1$s” from your cloud library? This cannot be undone in the app.</string>
+    <string name="delete_drive_confirm">Delete “%1$s” from Drive? Folders and their contents will be deleted. This cannot be undone in the app.</string>
+    <string name="preview_title">File preview</string>
+    <string name="preview_loading">Loading preview…</string>
+    <string name="preview_unavailable">This file cannot be previewed here. Download it or open it with another app.</string>
+    <string name="preview_too_large">This file is too large for an in-app preview. Download it instead.</string>
+    <string name="preview_open_with">Open with another app</string>
+    <string name="preview_page">Page %1$d of %2$d</string>
+    <string name="preview_previous">Previous page</string>
+    <string name="preview_next">Next page</string>
+    <string name="preview_text_limit">Showing the first 256 KB.</string>
+    <string name="preview_empty">This file is empty.</string>
+    <string name="preview_failed">Could not load this preview. Try again, download the file, or open it with another app.</string>
+    <string name="preview_retry">Try again</string>
+    <string name="delete_phone_confirm">Delete “%1$s” from this phone?</string>
+</resources>

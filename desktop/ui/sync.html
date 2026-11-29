@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Folder sync</title>
+    <link rel="icon" href="/icons/icon-192.png" />
+    <!-- Standalone stylesheet, like the server pane: this window no longer
+         inherits the web app's styles.css. -->
+    <link rel="stylesheet" href="/sync.css" />
+    <link rel="stylesheet" href="/appearance.css" />
+    <script src="/appearance-data.js"></script>
+    <script src="/theme-boot.js"></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brandMark">
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 16V4m0 0 4 4m-4-4L8 8" />
+            <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+          </svg>
+        </span>
+        <div class="brandText">
+          <strong>Folder sync</strong>
+          <span>Background upload</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <div class="navLabel">SYNC</div>
+        <button class="navItem active" data-view="account" type="button">Account</button>
+        <button class="navItem" data-view="folders" type="button">Watched folders</button>
+        <button class="navItem" data-view="activity" type="button">Activity</button>
+      </nav>
+
+      <div class="sidebarFoot">
+        <div id="deviceStatus" class="deviceStatus">Checking this device…</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Desktop sync</p>
+          <h1>Folder sync</h1>
+        </div>
+        <div class="row">
+          <button id="openGallery" class="secondary" type="button">Open gallery</button>
+        </div>
+      </header>
+
+      <section class="view active" data-view="account">
+        <div class="viewHead">
+          <h2>Account</h2>
+        </div>
+
+        <form id="signInForm">
+          <label>
+            Server address
+            <input id="serverUrl" type="url" placeholder="https://cloud.example.com" autocomplete="off" />
+          </label>
+          <div class="twoUp">
+            <label>
+              Username
+              <input id="username" type="text" autocomplete="username" />
+            </label>
+            <label>
+              Password
+              <input id="password" type="password" autocomplete="current-password" />
+            </label>
+          </div>
+          <div id="passwordChangeFields" class="twoUp hidden">
+            <label>
+              New password
+              <input id="newPassword" type="password" minlength="8" autocomplete="new-password" />
+            </label>
+            <label>
+              Confirm new password
+              <input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" />
+            </label>
+          </div>
+          <div class="row" style="margin-top: 28px">
+            <button id="signIn" type="submit" class="primary">Sign in</button>
+            <button id="requestDevice" type="button" class="secondary">Ask for approval</button>
+            <button id="signOut" type="button" class="secondary hidden">Sign out</button>
+          </div>
+          <div id="accountError" class="error"></div>
+        </form>
+      </section>
+
+      <section class="view" data-view="folders">
+        <div class="viewHead">
+          <h2>Watched folders</h2>
+        </div>
+
+        <div class="section">
+          <h3>Folders</h3>
+          <ul id="folderList" class="folderList"></ul>
+          <div class="row">
+            <button id="addFolder" type="button" class="primary">Add folder…</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>After a file is uploaded</h3>
+          <div class="choices">
+            <label class="choice">
+              <input type="radio" name="afterUpload" value="move" />
+              <span>
+                <strong>Move it into <code id="uploadedDirName">_uploaded</code></strong>
+                Inside the same watched folder, keeping its subfolders. Whatever is in there is safely in the cloud and
+                can be deleted from this PC.
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="afterUpload" value="keep" />
+              <span>
+                <strong>Leave it where it is</strong>
+                Nothing on this PC is touched. Uploaded files are only listed below.
+              </span>
+            </label>
+          </div>
+          <p class="hint">Deleting a file here never deletes it in the cloud — sync only ever uploads.</p>
+        </div>
+      </section>
+
+      <section class="view" data-view="activity">
+        <div class="viewHead">
+          <h2>Activity</h2>
+        </div>
+
+        <div class="sectionHead">
+          <h3>Queue</h3>
+          <div class="row">
+            <button id="pause" type="button" class="secondary">Pause</button>
+            <button id="retry" type="button" class="secondary hidden">Retry failed</button>
+          </div>
+        </div>
+
+        <div id="blocked" class="blocked hidden"></div>
+
+        <div id="activeWrap" class="active hidden">
+          <div class="label"><span id="activeName"></span><span id="activePct"></span></div>
+          <div class="bar"><span id="activeBar"></span></div>
+          <div class="hint" id="activeTarget"></div>
+        </div>
+
+        <div id="idle" class="hint">Nothing waiting.</div>
+
+        <div class="lists">
+          <div>
+            <h3>Waiting <span id="pendingCount" class="count">0</span></h3>
+            <ul id="pendingList" class="rows"></ul>
+          </div>
+          <div>
+            <h3>Uploaded <span id="doneCount" class="count">0</span></h3>
+            <ul id="doneList" class="rows"></ul>
+          </div>
+          <div>
+            <h3>Failed <span id="failedCount" class="count">0</span></h3>
+            <ul id="failedList" class="rows"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/sync.js" type="module"></script>
+  </body>
+</html>

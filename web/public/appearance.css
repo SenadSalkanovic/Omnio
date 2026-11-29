@@ -1,0 +1,45 @@
+/* Shared appearance tokens; standalone tools retain their own layout. */
+@import "./appearance-tokens.css";
+@import "./appearance-themes.css";
+:root[data-theme] {
+  font-family: var(--font-body);
+  --bg: var(--color-paper);
+  --sidebar: var(--color-paper);
+  --surface: var(--color-paper-2);
+  --surface-2: var(--color-surface);
+  --surface-3: var(--color-paper-3);
+  --glass: var(--color-paper);
+  --glass-strong: var(--color-surface);
+  --field-bg: var(--color-surface);
+  --line: var(--color-rule);
+  --line-2: var(--color-rule);
+  --line-3: var(--color-rule-strong);
+  --line-strong: var(--color-rule-strong);
+  --line-dashed: var(--color-muted);
+  --outline: var(--color-rule-strong);
+  --text: var(--color-ink);
+  --text-2: var(--color-ink-2);
+  --muted: var(--color-muted);
+  --muted-2: var(--color-muted);
+  --muted-3: var(--color-muted);
+  --dim: var(--color-muted);
+  --dim-2: var(--color-muted);
+  --dim-3: var(--color-muted);
+  --placeholder: var(--color-muted);
+  --accent: var(--color-accent);
+  --accent-strong: var(--color-accent-hover);
+  --accent-soft: var(--color-selected);
+  --accent-contrast: var(--color-accent-ink);
+  --on-accent: var(--color-accent-ink);
+  --highlight: var(--color-accent);
+  --highlight-soft: var(--color-selected);
+  --ring: var(--color-focus);
+  --danger: var(--color-error);
+  --radius: var(--look-control-radius);
+  --radius-s: var(--look-control-radius);
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+button, input, select, textarea { font-family: inherit; }
+:where(button, a, input, select, summary, textarea):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
