@@ -1,5 +1,6 @@
 /* Approved Salko Space preview: quiet navigation around a photographic contact sheet. */
 @import "./appearance.css";
+@import "./sidebar-style.css";
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -318,6 +319,9 @@ body.authed main {
   padding: 10px 15px;
   border-radius: var(--look-control-radius);
   box-shadow: none;
+}
+.uploadArrow {
+  display: none;
 }
 .gallery {
   padding: 0;

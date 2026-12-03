@@ -1,0 +1,238 @@
+:root[data-style="sidebar"][data-palette="mono"] {
+  --color-viewer: #141414;
+  --color-viewer-ink: #e6e6e6;
+  --color-viewer-muted: #b0b0b0;
+  --color-viewer-button: #343434;
+}
+
+:root[data-style="sidebar"][data-palette="mono"][data-theme="dark"] {
+  --color-surface: #141414;
+  --color-paper: #181818;
+  --color-paper-2: #1f1f1f;
+  --color-paper-3: #262626;
+  --color-ink: #e6e6e6;
+  --color-muted: #8c8c8c;
+  --color-rule: #2e2e2e;
+  --color-rule-strong: #6a6a6a;
+  --color-accent: #e6e6e6;
+}
+
+:root[data-style="sidebar"] {
+  .sidebar {
+    background: var(--color-surface);
+  }
+  .appHeader .searchWrap {
+    border: 0;
+    border-bottom: 1px solid var(--line-strong);
+    border-radius: 0;
+    padding-inline: 0;
+    background: transparent;
+  }
+  .searchWrap :is(svg, kbd) {
+    display: none;
+  }
+  .accountAvatar {
+    background: var(--color-paper-3);
+    color: var(--text-2);
+  }
+  .titleBlock {
+    align-items: flex-end;
+  }
+  .titleBlock h1 {
+    letter-spacing: 0;
+  }
+  #pageSubtitle {
+    margin-top: 6px;
+  }
+  .pageActions button {
+    background: transparent;
+    border-color: var(--line-strong);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .uploadInline .uploadPlus {
+    display: none;
+  }
+  .uploadInline .uploadArrow {
+    display: inline;
+  }
+  .galleryFilters {
+    border: 0;
+    padding-bottom: 0;
+    margin-bottom: 24px;
+  }
+  #drivePanel > .driveHeader {
+    display: none;
+  }
+  .driveList {
+    gap: 10px;
+  }
+  .driveList:not(.listMode) .driveRow:not(.selected) {
+    background: var(--color-paper);
+  }
+  .driveOpen strong {
+    color: var(--text);
+  }
+  :is(.nav, .mobileMoreButton, .filter, .driveViewToggle button, #selectPhotos) {
+    min-height: 44px;
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 14px;
+  }
+  :is(.nav.active, .mobileMoreButton[aria-expanded="true"], .filter[aria-pressed="true"], .driveViewToggle [aria-pressed="true"], #selectPhotos[aria-pressed="true"]),
+  .sidebar:has(.nav.active:is([data-view="favorites"], [data-view="videos"])) [data-view="photos"],
+  .sidebar:has(.nav.active:is([data-view="links"], [data-view="settings"])) .mobileMoreButton {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.nav, .mobileMoreButton, .filter, .driveViewToggle button, #selectPhotos):hover {
+      color: var(--text);
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+    .pageActions button:hover {
+      background: var(--color-paper-2);
+      color: var(--text);
+    }
+  }
+  @media (max-width: 760px) {
+    .appHeader {
+      padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    }
+    .mobileBrand .brandMark {
+      display: none;
+    }
+    :is(.primaryNav .nav, .mobileMoreButton) {
+      font-size: 11px;
+      padding-inline: 4px;
+    }
+    #moreNavigation .nav {
+      padding-inline: 10px;
+    }
+    .filterButtons,
+    .driveViewToggle {
+      gap: 14px;
+    }
+  }
+  @media (min-width: 761px) {
+    --sidebar-content-inset: clamp(36px, 3.75vw, 48px);
+
+    body.authed {
+      grid-template-columns: 200px minmax(0, 1fr);
+      grid-template-rows: 100px 1fr;
+    }
+    .appHeader {
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 22px var(--sidebar-content-inset) 0;
+      border: 0;
+    }
+    .appHeader .searchWrap {
+      width: min(260px, 55%);
+    }
+    .accountAvatar {
+      margin-top: 4px;
+    }
+    body.authed main {
+      padding: 0 var(--sidebar-content-inset) 48px;
+    }
+    #galleryPanel {
+      padding-right: 0;
+    }
+    .timeline {
+      right: 0;
+      width: var(--sidebar-content-inset);
+    }
+    .timelineYears span,
+    .timelineHandle::after {
+      right: 4px;
+    }
+    .sidebar {
+      padding: 44px 28px 28px;
+      overflow-y: auto;
+    }
+    .sidebar :is(.brandMark, .navLabel, [data-view="favorites"], [data-view="videos"]) {
+      display: none;
+    }
+    .headerPath {
+      display: none;
+    }
+    .sidebar .brand {
+      padding: 0;
+      margin-bottom: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      min-height: 24px;
+    }
+    .sidebar :is(.primaryNav, .secondaryNav) {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .sidebar .secondaryNav {
+      flex: 1 0 auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .sidebar .settingsNav {
+      margin-top: auto;
+    }
+    .sidebar .nav {
+      width: auto;
+      gap: 10px;
+    }
+    .sidebar .nav svg {
+      width: 14px;
+      height: 14px;
+    }
+    .sidebar .storage {
+      margin-top: 16px;
+      padding: 0;
+      border: 0;
+    }
+    .storage .label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .storage .bar {
+      height: 2px;
+    }
+    .storage .bar span {
+      background: var(--line-strong);
+    }
+    .filterButtons,
+    .driveViewToggle {
+      gap: 28px;
+    }
+    .tiles,
+    .driveList:not(.listMode) {
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    }
+    #drivePanel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    #drivePanel > :is(.driveList, .driveSelectionBar, .emptyState) {
+      grid-column: 1 / -1;
+    }
+    #drivePanel > :is(#drivePath, .driveContext) {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .driveViewToggle {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+}

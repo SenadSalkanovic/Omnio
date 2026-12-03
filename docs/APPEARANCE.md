@@ -17,6 +17,8 @@ stylesheet remains intact.
 - The existing `galleryTheme` preference remains compatible. `system` follows
   the OS; `galleryPalette` and `galleryStyle` are separate local preferences.
   Browser/Tauri windows on the same origin follow changes through storage events.
+- The main web and Tauri gallery default to Sidebar, Monochrome and Dark.
+  Settings → Appearance lets users change each choice independently.
 - Android retains `themeMode` and adds local palette/style preferences. Its
   original navigation, photo loading, uploads and update flow remain in place.
   Compose applies the palette, typography and shared control shapes; this is

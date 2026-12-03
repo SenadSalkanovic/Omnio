@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import vm from "node:vm";
 const source = await fs.readFile(new URL("../public/theme-boot.js", import.meta.url), "utf8");
 const data = await fs.readFile(new URL("../public/appearance-data.js", import.meta.url), "utf8");
+const main = await fs.readFile(new URL("../public/index.html", import.meta.url), "utf8");
 function boot(initial = {}, dark = false, blocked = false, defaults = {}) {
   const store = new Map(Object.entries(initial));
   const events = new Map();
@@ -40,6 +41,14 @@ publicDefault.store.clear(); publicDefault.events.get("storage")({ key: null });
 assert.equal(publicDefault.root.dataset.palette, "mono", "clearing storage restores the declared default");
 assert.equal(boot({}, true, true, { palette: "mono" }).root.dataset.palette, "mono");
 assert.equal(boot({}, false, false, { palette: "bad" }).root.dataset.palette, "forest");
+const galleryDefaults = Object.fromEntries([...main.match(/<html[^>]+>/)[0].matchAll(/data-(default-mode|palette|style)="([^"]+)"/g)]
+  .map(([, key, value]) => [key === "default-mode" ? "defaultMode" : key, value]));
+const gallery = boot({}, false, false, galleryDefaults);
+assert.deepEqual({ ...gallery.api.read() }, { mode: "dark", palette: "mono", style: "sidebar" });
+gallery.api.set("galleryTheme", "system");
+assert.equal(gallery.root.dataset.theme, "light", "an explicit System choice follows the OS");
+const saved = boot({ galleryTheme: "light", galleryPalette: "forest", galleryStyle: "classic" }, true, false, galleryDefaults);
+assert.deepEqual({ ...saved.api.read() }, { mode: "light", palette: "forest", style: "classic" });
 const manifest = JSON.parse(await fs.readFile(new URL("../../branding/appearance.json",import.meta.url),"utf8"));
 const kotlin = await fs.readFile(new URL("../../app/src/main/java/com/example/gallery/ui/theme/AppearancePalettes.kt",import.meta.url),"utf8");
 for(const p of manifest.palettes) {

@@ -347,6 +347,26 @@
   "defaultStyle": "classic",
   "styles": [
     {
+      "id": "sidebar",
+      "label": "Stranska vrstica",
+      "description": "Podčrtana navigacija, obrobljeni gumbi in ozka stranska vrstica.",
+      "tokens": {
+        "font-body": "Inter, system-ui, sans-serif",
+        "font-display": "var(--font-body)",
+        "look-radius": "8px",
+        "look-control-radius": "6px",
+        "look-nav-radius": "0px",
+        "look-photo-radius": "4px",
+        "look-grid-gap": "10px",
+        "look-heading-weight": "500",
+        "look-heading-size": "1.75rem",
+        "look-nav-gap": "10px",
+        "look-nav-pad": "28px",
+        "look-row-height": "68px",
+        "look-rule-width": "1px"
+      }
+    },
+    {
       "id": "classic",
       "label": "Klasična",
       "description": "Domača razporeditev, mehki robovi in uravnotežen prikaz.",

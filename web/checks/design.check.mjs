@@ -13,7 +13,7 @@ const usage = {usedBytes:123456,quotaBytes:1024**3};
 const days = Array.from({length:90},(_,i)=>({day:new Date(Date.UTC(2026,9,26-i*31)).toISOString().slice(0,10),count:20}));
 const media = days.flatMap(({day,count},d)=>Array.from({length:count},(_,n)=>({id:`m-${d}-${String(99-n)}`,originalName:`Photo-${d}-${n}.svg`,takenAt:`${day}T12:00:00Z`,uploadedAt:`${day}T12:00:00Z`,mediaType:n===19?'video':'photo',favorite:n===0,thumbUrl:'/test.svg',fileUrl:'/test.svg',sizeBytes:100,width:640,height:480})));
 let calls=[];
-const drive=[{id:'folder',isFolder:true,originalName:'Documents'},...['text','pdf','image','zip'].map(kind=>({id:kind,originalName:`${kind}.${({text:'txt',image:'png'})[kind]||kind}`,mimeType:({text:'text/plain',pdf:'application/pdf',image:'image/svg+xml',zip:'application/zip'})[kind],fileUrl:`/fixture/${kind}`,sizeBytes:150,uploadedAt:'2026-10-26T12:00:00Z'}))];
+const drive=[{id:'folder',isFolder:true,originalName:'Documents',uploadedAt:'2026-10-26T12:00:00Z'},...['text','pdf','image','zip'].map(kind=>({id:kind,originalName:`${kind}.${({text:'txt',image:'png'})[kind]||kind}`,mimeType:({text:'text/plain',pdf:'application/pdf',image:'image/svg+xml',zip:'application/zip'})[kind],fileUrl:`/fixture/${kind}`,sizeBytes:150,uploadedAt:'2026-10-26T12:00:00Z'}))];
 const svg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#24664f"/></svg>';
 function pdf() {
   const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R >>','<< /Length 0 >>\nstream\n\nendstream'];
@@ -59,24 +59,37 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 let cases=0;
 async function navigate(page, view) {
+  const filter = page.locator(`[data-filter=${view}]`);
+  const nav = page.locator(`[data-view=${view}]`);
   if (['favorites','videos','settings','links'].includes(view) && await page.locator('#mobileMoreButton').isVisible() && await page.locator('#mobileMoreButton').getAttribute('aria-expanded') !== 'true') await page.locator('#mobileMoreButton').click();
-  await page.locator(`[data-view=${view}]`).click();
+  if (['favorites','videos'].includes(view) && !(await nav.isVisible())) {
+    await page.locator('[data-view=photos]').click();
+    await filter.click();
+  } else {
+    await nav.click();
+  }
 }
 try {
   const context=await browser.newContext({viewport:{width:1440,height:960},reducedMotion:'reduce',acceptDownloads:true});
   const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin); await page.locator('#signInButton').waitFor({state:'visible'});
+  const defaults = await page.evaluate(() => window.galleryAppearance.read());
+  assert.deepEqual(defaults, {mode:'dark',palette:'mono',style:'sidebar'});
+  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#141414');
   assert.equal(await page.title(),brand);assert.equal(await page.locator('.loginBrand h1').textContent(),brand);
   await page.locator('#username').fill('fixture');await page.locator('#password').fill('fixture-only');await page.locator('#signInButton').click();
   await page.locator('body.authed').waitFor();await page.locator('.tile').first().waitFor();
   assert.equal(await page.locator('.day').count(),days.length,'all dates must reserve space before all photos arrive');
   assert((await page.locator('.tile').count())<media.length,'the design must retain virtual loading');
-  const row=await page.locator('.tiles').first().evaluate(n=>{const tiles=[...n.querySelectorAll('.tile')];return {end:n.getBoundingClientRect().right,last:tiles[3].getBoundingClientRect().right};});
+  const row=await page.locator('.tiles').first().evaluate(n=>{const columns=getComputedStyle(n).gridTemplateColumns.split(' ').length;return {end:n.getBoundingClientRect().right,last:n.querySelectorAll('.tile')[columns-1].getBoundingClientRect().right};});
   assert(Math.abs(row.end-row.last)<1,'the photo grid must fill the available width');
+  assert((await page.locator('.timeline').boundingBox()).x >= row.end, 'the date scrubber must leave the last photo column clickable');
   await mkdir(new URL('../../.hallmark/shots',import.meta.url),{recursive:true});
   await page.screenshot({path:new URL('../../.hallmark/shots/web-redesign-desktop.png',import.meta.url).pathname});
   const actionColor=await page.locator('#uploadButton').evaluate(button=>({label:getComputedStyle(button.querySelector('span')).color,button:getComputedStyle(button).color}));assert.equal(actionColor.label,actionColor.button,'upload text must use the high-contrast action foreground');
   const navTop = await page.locator('[data-view=photos]').evaluate(n=>n.getBoundingClientRect().top);
+  assert.equal((await page.locator('.sidebar').boundingBox()).width,200);
+  assert.equal(await page.locator('[data-view=photos]').evaluate(n=>getComputedStyle(n).textDecorationLine),'underline');
   const fab = await page.locator('#uploadButton').evaluate(n=>({position:getComputedStyle(n).position,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,z:Number(getComputedStyle(n).zIndex)}));
   assert.equal(fab.position,'static');assert(fab.width>=44&&fab.height>=44);assert.equal(await page.locator('.titleBlock #uploadButton').count(),1);
   let picker = page.waitForEvent('filechooser');await page.locator('#uploadButton').click();let chooser=await picker;
@@ -97,6 +110,8 @@ try {
   await navigate(page,'links');await page.locator('#linksPanel').waitFor({state:'visible'});await page.getByText('No shared links.',{exact:true}).waitFor();
   await navigate(page,'drive');await page.locator('.driveRow').first().waitFor();
   await page.locator('.drivePreview pre').waitFor();
+  assert.equal(await page.locator('[data-view=drive]').evaluate(n=>getComputedStyle(n).textDecorationLine),'underline');
+  await page.screenshot({path:new URL('../../.hallmark/shots/web-sidebar-drive.png',import.meta.url).pathname});
   assert.equal(await page.locator('[data-view=photos]').evaluate(n=>n.getBoundingClientRect().top),navTop,'upload visibility must not move the navigation');
   const navGap=await page.locator('.sidebar').evaluate(n=>n.querySelector('[data-view=albums]').getBoundingClientRect().top-n.querySelector('[data-view=drive]').getBoundingClientRect().bottom);
   assert(navGap<=4,'Drive and Albums must have the same small gap as other tabs');
@@ -144,7 +159,7 @@ try {
   await page.locator('#driveGridView').click();
   await navigate(page,'settings');
   await page.locator('#accountButton').click();assert.equal(await page.locator('[data-setting-panel=account]').isVisible(),true);assert.equal(await page.locator('#accountName').textContent(),'Fixture');await page.locator('[data-setting=appearance]').click();
-  await page.locator('#morePalettes summary').click();
+  if (!(await page.locator('#morePalettes').evaluate(n=>n.open))) await page.locator('#morePalettes summary').click();
   const manifest=JSON.parse(await readFile(new URL('../../branding/appearance.json',import.meta.url),'utf8'));
   for(const width of [320,390,1440,2560]) {
     await page.setViewportSize({width,height:960});

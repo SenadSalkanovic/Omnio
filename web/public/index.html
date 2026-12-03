@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-default-mode="dark" data-theme="dark" data-palette="mono" data-style="sidebar">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="/styles.css" />
     <link rel="stylesheet" href="/redesign.css" />
     <link rel="stylesheet" href="/temporary-shares.css" />
-    <meta name="theme-color" content="#f5f8f6" />
+    <meta name="theme-color" content="#141414" />
     <script src="/appearance-data.js"></script>
     <script src="/theme-boot.js"></script>
   </head>
@@ -243,7 +243,8 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"
               >
-                <path d="M12 5v14M5 12h14" />
+                <path class="uploadPlus" d="M12 5v14M5 12h14" />
+                <path class="uploadArrow" d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
               </svg>
               <span data-i18n="upload">Upload</span>
             </button>
@@ -285,7 +286,8 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"
               >
-                <path d="M12 5v14M5 12h14" />
+                <path class="uploadPlus" d="M12 5v14M5 12h14" />
+                <path class="uploadArrow" d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
               </svg>
               <span data-i18n="upload_files">Upload files</span>
             </button>
