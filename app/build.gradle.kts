@@ -24,7 +24,7 @@ val dotenv = Properties().apply {
     val file = File(rootDir, ".env")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val appDisplayName = System.getenv("APP_NAME") ?: dotenv.getProperty("APP_NAME") ?: "OblakNest"
+val appDisplayName = System.getenv("APP_NAME") ?: dotenv.getProperty("APP_NAME") ?: "Omnio"
 
 val licenseAssets = tasks.register<Sync>("prepareLicenseAssets") {
     from(rootProject.file("LICENSE"), rootProject.file("COPYRIGHT"), rootProject.file("THIRD_PARTY_NOTICES.md"))

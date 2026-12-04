@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const appName = 'OblakNest $(touch /tmp/oblaknest-injected) `echo BAD` " & $&';
+const appName = 'Omnio $(touch /tmp/omnio-injected) `echo BAD` " & $&';
 for (const file of ["desktop/build.mjs", "desktop-server/build.mjs", "scripts/generate-tauri-icons.mjs"]) {
   const calls = [];
   const context = vm.createContext({

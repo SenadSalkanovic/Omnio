@@ -1,8 +1,8 @@
 import assert from "node:assert";
 import { appName, renderBrandedHtml } from "./branding.js";
 
-const rendered = renderBrandedHtml("<title>{{APP_NAME}}</title><h1>{{APP_NAME}}</h1><p>unrelated</p>", "OblakNest");
-assert.strictEqual(rendered, "<title>OblakNest</title><h1>OblakNest</h1><p>unrelated</p>");
+const rendered = renderBrandedHtml("<title>{{APP_NAME}}</title><h1>{{APP_NAME}}</h1><p>unrelated</p>", "Omnio");
+assert.strictEqual(rendered, "<title>Omnio</title><h1>Omnio</h1><p>unrelated</p>");
 assert.ok(!rendered.includes("{{APP_NAME}}"), "placeholder must not survive rendering");
 assert.strictEqual(renderBrandedHtml("no placeholder here"), "no placeholder here");
 assert.strictEqual(

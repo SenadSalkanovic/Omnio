@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createSourceArchive } from "./source-archive.mjs";
 
-const temp = await fs.mkdtemp(path.join(os.tmpdir(), "oblaknest-source-check-"));
+const temp = await fs.mkdtemp(path.join(os.tmpdir(), "omnio-source-check-"));
 try {
   for (const file of [
     "LICENSE",
@@ -20,6 +20,10 @@ try {
     "desktop/src-tauri/tauri.conf.json",
     "scripts/build-web.mjs",
     ".github/workflows/checks.yml",
+    ".agents/skills/omnio-sync/SKILL.md",
+    "android-server/build.gradle.kts",
+    "android-server/tools/stage.sh",
+    "android-server/tools/__pycache__/stage-native.cpython-313.pyc",
     "app/src/release.properties",
     "branding/login.png",
     "docs/DEPLOYMENT_local.md",
@@ -39,9 +43,12 @@ try {
     "desktop/src-tauri/tauri.conf.json",
     "scripts/build-web.mjs",
     ".github/workflows/checks.yml",
+    ".agents/skills/omnio-sync/SKILL.md",
+    "android-server/build.gradle.kts",
+    "android-server/tools/stage.sh",
   ])
-    assert.ok(contents.includes(`oblaknest/${file}\n`), `missing source: ${file}`);
-  assert.doesNotMatch(contents, /node_modules|target\/|local\.properties|key\.pem|\/\.env\n/);
+    assert.ok(contents.includes(`omnio/${file}\n`), `missing source: ${file}`);
+  assert.doesNotMatch(contents, /node_modules|target\/|__pycache__|local\.properties|key\.pem|\/\.env\n/);
   assert.doesNotMatch(contents, /release\.properties|DEPLOYMENT_local\.md|login\.(png|jpg)/);
   console.log("source archive check passed");
 } finally {

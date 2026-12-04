@@ -14,7 +14,7 @@ set "RESTART="
 
 echo(
 echo   ============================================
-echo     OblakNest - first-time setup
+echo     Omnio - first-time setup
 echo   ============================================
 echo(
 echo   Missing pieces get installed automatically. Windows will ask for

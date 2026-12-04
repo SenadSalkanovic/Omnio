@@ -13,10 +13,10 @@
 // clustering without opening SQLite.
 import fs from "node:fs";
 import path from "node:path";
-import * as ort from "onnxruntime-node";
+import type * as ort from "onnxruntime-node";
 import sharp, { type Sharp } from "sharp";
 import { modelsRoot } from "./config.js";
-import { dot, normalize, sessionOptions } from "./ml.js";
+import { dot, loadOnnx, normalize, sessionOptions } from "./ml.js";
 
 export const FACE_DIMS = 128;
 
@@ -76,12 +76,12 @@ let detectorSession: Promise<ort.InferenceSession> | null = null;
 let embedderSession: Promise<ort.InferenceSession> | null = null;
 
 function detector() {
-  detectorSession ||= ort.InferenceSession.create(modelFiles.detector, sessionOptions);
+  detectorSession ||= loadOnnx().then(({ InferenceSession }) => InferenceSession.create(modelFiles.detector, sessionOptions));
   return detectorSession;
 }
 
 function embedder() {
-  embedderSession ||= ort.InferenceSession.create(modelFiles.embedder, sessionOptions);
+  embedderSession ||= loadOnnx().then(({ InferenceSession }) => InferenceSession.create(modelFiles.embedder, sessionOptions));
   return embedderSession;
 }
 
@@ -193,8 +193,9 @@ export async function detectFaces(image: Sharp, sourceWidth: number, sourceHeigh
     .toBuffer({ resolveWithObject: true });
 
   const session = await detector();
+  const { Tensor } = await loadOnnx();
   const outputs = await session.run({
-    input: new ort.Tensor("float32", toBgrTensor(data, DETECT_SIZE * DETECT_SIZE), [1, 3, DETECT_SIZE, DETECT_SIZE]),
+    input: new Tensor("float32", toBgrTensor(data, DETECT_SIZE * DETECT_SIZE), [1, 3, DETECT_SIZE, DETECT_SIZE]),
   });
   const decoded = decodeDetections(outputs as unknown as DetectorOutputs, DETECT_SIZE, DETECT_SCORE_THRESHOLD);
   const kept = nonMaxSuppression(decoded, DETECT_NMS_THRESHOLD);
@@ -315,8 +316,9 @@ function sampleBilinear(
 /** 128-d unit vector for one aligned face. */
 export async function embedFace(aligned: Float32Array) {
   const session = await embedder();
+  const { Tensor } = await loadOnnx();
   const output = await session.run({
-    data: new ort.Tensor("float32", aligned, [1, 3, FACE_INPUT_SIZE, FACE_INPUT_SIZE]),
+    data: new Tensor("float32", aligned, [1, 3, FACE_INPUT_SIZE, FACE_INPUT_SIZE]),
   });
   return normalize(Float32Array.from(output.fc1.data as Float32Array));
 }

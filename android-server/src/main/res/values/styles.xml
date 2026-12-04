@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Omnio Server</string>
+    <style name="HostTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#202020</item>
+        <item name="android:windowBackground">#F7F7F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

@@ -1272,25 +1272,95 @@ dialog::backdrop {
   padding: 86px 0 100px;
 }
 
+#viewerSubtitles {
+  position: absolute;
+  inset: 76px 8px auto;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+#viewerSubtitles label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: #f5f5f5;
+}
+
+#viewerSubtitles :is(select, button) {
+  min-height: 44px;
+  color: #f5f5f5;
+  background: #222927;
+  border-color: #68716e;
+}
+
+#viewerSubtitleStatus:not(:empty) {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+#viewerSubtitles[hidden],
+#viewerVideoRetry[hidden] {
+  display: none;
+}
+
+#viewerSubtitles select {
+  max-width: min(45vw, 260px);
+}
+
+#viewerVideo:has(+ #viewerSubtitles:not([hidden])) {
+  padding-top: 132px;
+}
+
+#viewerVideoRetry {
+  position: absolute;
+  inset: auto auto max(16px, env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
 /* Fullscreen shows the video alone — the chrome it was making room for is gone,
    so that padding would just shrink the picture to a fraction of the screen. */
-#viewerVideo:fullscreen {
+#viewerVideo:fullscreen,
+#viewerVideo:fullscreen:has(+ #viewerSubtitles:not([hidden])) {
   width: 100%;
   height: 100%;
   padding: 0;
 }
 
 /* Separate rule on purpose: one unknown selector drops a whole comma list. */
-#viewerVideo:-webkit-full-screen {
+#viewerVideo:-webkit-full-screen,
+#viewerVideo:-webkit-full-screen:has(+ #viewerSubtitles:not([hidden])) {
   width: 100%;
   height: 100%;
   padding: 0;
+}
+
+@media (max-width: 760px) {
+  #viewerSubtitles {
+    top: 126px;
+  }
+
+  #viewerVideo:not(:fullscreen):has(+ #viewerSubtitles:not([hidden])) {
+    padding-top: 184px;
+  }
 }
 
 #viewerText {
   overflow: auto;
   white-space: pre-wrap;
   user-select: text;
+}
+
+#viewerText.videoStatus:not(.hidden) {
+  display: grid;
+  place-items: center;
+  text-align: center;
 }
 
 .viewerStrip {

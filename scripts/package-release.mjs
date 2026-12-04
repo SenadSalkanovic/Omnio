@@ -96,7 +96,7 @@ if (android) {
     appName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "oblaknest";
+      .replace(/^-|-$/g, "") || "omnio";
   const name = `${slug}-${android.versionName}.apk`;
   await fsp.copyFile(android.apkPath, path.join(destination, name));
   await fsp.writeFile(path.join(destination, "READ ME FIRST.txt"), androidReadme(android, name));
@@ -258,7 +258,7 @@ async function ensureKeystore() {
     "-keypass",
     password,
     "-dname",
-    "CN=OblakNest, O=OblakNest, C=SI",
+    "CN=Omnio, O=Omnio, C=SI",
   ]);
   await fsp.writeFile(
     properties,
@@ -306,7 +306,7 @@ function run(command, args, cwd = repoRoot) {
 }
 
 function androidReadme(android, fileName) {
-  return `OBLAKNEST - ANDROID
+  return `OMNIO - ANDROID
 =====================
 
   ${fileName}   (version ${android.versionName})
@@ -338,7 +338,7 @@ home needs the server published over HTTPS - ask whoever gave you this.
 }
 
 function rootReadme(hasWindows, hasLinux, android) {
-  return `OBLAKNEST
+  return `OMNIO
 ===========
 
 Your own photo and video cloud. It runs on your own computer: nothing is
@@ -377,7 +377,7 @@ getting in.
 }
 
 function windowsReadme() {
-  return `OBLAKNEST - WINDOWS
+  return `OMNIO - WINDOWS
 =====================
 
 WHAT TO DO
@@ -460,7 +460,7 @@ in front of the server. That is a separate setup - ask whoever gave you this.
 }
 
 function linuxReadme() {
-  return `OBLAKNEST - LINUX
+  return `OMNIO - LINUX
 ===================
 
 WHAT TO DO
@@ -490,7 +490,7 @@ Two files per program:
 
 FIRST START
 -----------
-Start the server first ("OblakNest Server" in your application menu). It
+Start the server first ("Omnio Server" in your application menu). It
 asks for three things:
 
   1. An administrator username and password - you invent these. Press
@@ -500,7 +500,7 @@ asks for three things:
 
 The window then shows an address like http://127.0.0.1:4000.
 
-Now start the gallery ("OblakNest"), enter that address, press "Ask for
+Now start the gallery ("Omnio"), enter that address, press "Ask for
 approval", approve the device in the server's Administration window, and sign
 in.
 
@@ -533,7 +533,7 @@ No icon appears in the tray
 
 function linuxInstaller() {
   return `#!/usr/bin/env bash
-# Installs OblakNest. Uses the .deb where apt exists, the AppImage otherwise.
+# Installs Omnio. Uses the .deb where apt exists, the AppImage otherwise.
 #
 #   ./install.sh            both programs
 #   ./install.sh server     just the server

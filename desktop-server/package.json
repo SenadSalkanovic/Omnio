@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "description": "OblakNest Server: the host side — runs the cloud on this PC and opens the admin panel.",
+  "description": "Omnio Server: the host side — runs the cloud on this PC and opens the admin panel.",
   "scripts": {
     "ui": "node build-ui.mjs",
     "bundle": "node build-ui.mjs && npm --prefix .. run build:web && node ../scripts/stage-server.mjs",

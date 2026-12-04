@@ -7,6 +7,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import express from "express";
+import { setTimeout as delay } from "node:timers/promises";
 
 // Must be set before config.js is loaded — it decides where the DB lives.
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "gallery-derivatives-"));
@@ -134,6 +136,75 @@ assert.equal(parseByteRange("bytes=50-10", SIZE), null, "a backwards range canno
 assert.equal(parseByteRange("bytes=abc", SIZE), null);
 assert.equal(parseByteRange("bytes=-", SIZE), null);
 assert.equal(parseByteRange("bytes=0-99, 200-299", SIZE), null, "multi-range is not supported");
+
+const { driveVideoPreviewPath } = await import("./storage.js");
+const { createDriveRouter } = await import("./routes/drive.js");
+const { createMediaRouter } = await import("./routes/media.js");
+const { requireUser, signUserToken } = await import("./auth.js");
+const owner = getUserById("user-1")!;
+const other = getUserById("album-owner")!;
+const movie = "movie.mkv";
+fs.mkdirSync(mediaRoots.drive, { recursive: true });
+const subtitles = ["Živjo, svet!", "Hello, world!"].map((caption, index) => {
+  const file = path.join(tempRoot, `subtitle-${index}.srt`);
+  fs.writeFileSync(file, `1\n00:00:00,250 --> 00:00:02,750\n${caption}\n`);
+  return file;
+});
+const movieArgs = [
+  "-v", "error", "-i", originalPath, "-i", subtitles[0], "-i", subtitles[1],
+  "-map", "0:v", "-map", "1:s", "-map", "2:s", "-c:v", "copy",
+  "-metadata:s:s:0", "language=slv", "-metadata:s:s:1", "language=eng",
+];
+await execFileAsync(ffmpegPath, [...movieArgs, "-c:s", "srt", path.join(mediaRoots.drive, movie)]);
+await execFileAsync(ffmpegPath, [...movieArgs, "-c:s", "mov_text", path.join(mediaRoots.originals, "movie.mp4")]);
+run(`INSERT INTO drive_items (id,userId,isFolder,originalName,mimeType,sizeBytes,checksum,uploadedAt,storagePath)
+     VALUES ('movie','user-1',0,?,'application/octet-stream',1,'x',?,?)`, [movie, now, movie]);
+run(`INSERT INTO media_items (id,userId,mediaType,originalName,mimeType,sizeBytes,checksum,uploadedAt,storagePath,thumbnailPath,previewPath)
+     VALUES ('movie','user-1','video','movie.mp4','video/mp4',1,'x',?,'movie.mp4',?,?)`, [now, derived.relativeThumb, derived.relativePreview]);
+
+const app = express();
+app.use("/drive", requireUser, createDriveRouter());
+app.use("/media", requireUser, createMediaRouter({ single: () => (_req, _res, next) => next() }));
+const server = app.listen(0, "127.0.0.1");
+await new Promise<void>((resolve) => server.once("listening", resolve));
+const address = server.address() as { port: number };
+const request = (url: string, method = "GET", token = signUserToken(owner), headers = {}) =>
+  fetch(`http://127.0.0.1:${address.port}${url}`, { method, headers: { Authorization: `Bearer ${token}`, ...headers } });
+try {
+  for (const prefix of ["/drive", "/media"]) {
+    const url = `${prefix}/movie/subtitles`;
+    assert.equal((await request(url, "GET", "")).status, 401);
+    assert.equal((await request(url, "GET", signUserToken(other))).status, 404);
+    const { tracks } = await (await request(url)).json();
+    assert.deepEqual(tracks.map((track: { language: string }) => track.language), ["slv", "eng"]);
+    assert.equal((await request(`${url}/0.vtt`)).status, 404);
+    const response = await request(`${url}/${tracks[0].id}.vtt`);
+    assert.match(response.headers.get("content-type") || "", /^text\/vtt/);
+    assert.match(await response.text(), /00:00\.250 --> 00:02\.750\nŽivjo, svet!/);
+    assert.match(await (await request(`${url}/${tracks[1].id}.vtt`)).text(), /Hello, world!/);
+  }
+  assert.deepEqual(await (await request("/media/pending/subtitles")).json(), { tracks: [] });
+  const preview = "/drive/movie/video-preview";
+  assert.equal((await request(preview, "POST", signUserToken(other))).status, 404);
+  assert.equal((await request(`${preview}/file`)).status, 404);
+  const starts = await Promise.all([request(preview, "POST"), request(preview, "POST")]);
+  assert.deepEqual(starts.map((response) => response.status), [202, 202]);
+  let status = "preparing";
+  for (let i = 0; i < 200 && status === "preparing"; i++) {
+    await delay(50);
+    ({ status } = await (await request(preview)).json());
+  }
+  assert.equal(status, "ready");
+  assert.equal((await request(preview, "POST")).status, 200);
+  const partial = await request(`${preview}/file`, "GET", signUserToken(owner), { Range: "bytes=0-99" });
+  assert.equal(partial.status, 206);
+  assert.equal((await partial.arrayBuffer()).byteLength, 100);
+  assert.equal((await request(`${preview}/file`, "GET", signUserToken(other))).status, 404);
+  assert.equal((await request("/drive/movie", "DELETE")).status, 200);
+  assert.equal(fs.existsSync(path.join(mediaRoots.thumbs, driveVideoPreviewPath({ id: "movie" }))), false);
+} finally {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+}
 
 fs.rmSync(tempRoot, { recursive: true, force: true });
 console.log("video derivatives check passed");

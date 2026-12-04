@@ -1,4 +1,4 @@
-# OblakNest desktop (client)
+# Omnio desktop (client)
 
 The gallery in a native window on Windows and Linux, plus the thing a browser cannot do:
 **folders that upload themselves.** Drop anything into a watched folder and it goes to the

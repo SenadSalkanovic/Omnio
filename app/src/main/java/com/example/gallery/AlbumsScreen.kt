@@ -378,3 +378,49 @@ private fun AlbumGrid(media: List<AlbumItem>, onOpen: (AlbumItem) -> Unit) {
         }
     }
 }
+
+@GalleryPreview
+@Composable
+private fun AlbumsScreenPreview() = GalleryPreviewSurface {
+    AlbumsScreen(
+        previewState().copy(
+            tab = GalleryTab.Albums,
+            albums = listOf(
+                Album("a1", "Poroka 2025", "https://gallery.example.com/s/abc", true, 214, 6, 3),
+                Album("a2", "Morje", "https://gallery.example.com/s/def", false, 58, 2, 0),
+            ),
+        ),
+        previewViewModel(),
+    )
+}
+
+@GalleryPreview
+@Composable
+private fun AlbumDetailPreview() = GalleryPreviewSurface {
+    val album = Album("a1", "Poroka 2025", "https://gallery.example.com/s/abc", true, 3, 2, 1)
+    AlbumsScreen(
+        previewState().copy(
+            tab = GalleryTab.Albums,
+            currentAlbum = AlbumDetail(
+                album = album,
+                contributors = listOf(
+                    AlbumContributor("c1", "Ana", "approved", "Pixel 8"),
+                    AlbumContributor("c2", "Marko", "pending", "iPhone 15"),
+                ),
+                items = List(6) {
+                    AlbumItem(
+                        id = "ai$it",
+                        uploaderName = if (it % 2 == 0) "Ana" else "Marko",
+                        mediaType = if (it == 4) "video" else "photo",
+                        originalName = "album_$it.jpg",
+                        thumbUri = null,
+                        fullUri = "",
+                        authToken = "",
+                        deviceId = "",
+                    )
+                },
+            ),
+        ),
+        previewViewModel(),
+    )
+}

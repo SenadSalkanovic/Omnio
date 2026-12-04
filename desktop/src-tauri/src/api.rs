@@ -129,7 +129,7 @@ impl Api {
         );
         let http = Client::builder()
             .default_headers(headers)
-            .user_agent("OblakNestDesktop/0.1")
+            .user_agent("OmnioDesktop/0.1")
             // No overall timeout: a multi-gigabyte video may legitimately take
             // hours. Only the connect phase is bounded.
             .connect_timeout(Duration::from_secs(20))
@@ -181,9 +181,9 @@ impl Api {
             .request(Method::POST, "/api/device-requests")
             .json(&json!({
                 "label": label,
-                "deviceName": "OblakNest desktop",
+                "deviceName": "Omnio desktop",
                 "platform": format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
-                "userAgent": "OblakNestDesktop/0.1",
+                "userAgent": "OmnioDesktop/0.1",
                 "locale": std::env::var("LANG").unwrap_or_default(),
             }))
             .send()

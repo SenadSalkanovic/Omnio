@@ -1,6 +1,6 @@
-# OblakNest
+# Omnio
 
-OblakNest is a self-hosted photo, video and file library. Browse it in a web
+Omnio is a self-hosted photo, video and file library. Browse it in a web
 browser, back up your camera roll from Android, or sync folders with the
 Windows and Linux desktop client. The server stores your library on disk and
 uses SQLite for metadata.
@@ -43,24 +43,33 @@ In a second terminal in the repository root, run `npm run admin`.
 
 ### Desktop and Android
 
-- **OblakNest Server** is the Windows/Linux host app. It starts the API and
+- **Omnio Server** is the Windows/Linux host app. It starts the API and
   admin panel with its bundled Node runtime. Choose a storage folder, set the
   admin credentials, press **Start**, then open **Administration**.
-- **OblakNest** is the Windows/Linux client. Enter the server address, request
+- **Omnio Server for Android** hosts Gallery, Drive and the administration
+  panel on an Android 10+ phone. Install the separate APK and start the server
+  in the app. See [Android server builds and setup](android-server/README.md).
+- **Omnio** is the Windows/Linux client. Enter the server address, request
   device approval and sign in. Use **Sync folders** to set up watched folders.
 - **Android** requires Android 10 or later. To build a debug APK, install
   JDK 21 and Android SDK 36.1, then run `./gradlew :app:assembleDebug`.
   The APK is written to `app/build/outputs/apk/debug/`. Enter your
   server's HTTPS address on the sign-in screen.
+  In Android Studio, open a screen's Kotlin file and select **Split** or
+  **Design** to see its Compose previews.
 
 See [desktop client builds](desktop/README.md), [desktop server builds](desktop-server/README.md)
-and [release packaging](docs/RELEASING.md) to build installers.
+and [release packaging](docs/RELEASING.md) to build installers. The
+[compatibility guide](docs/COMPATIBILITY.md) maps all client and server pairings.
 
 ### Video support and search
 
 Install FFmpeg on the server for video posters, browser-compatible video
-previews and fallback HEIC decoding. Restart OblakNest after installation.
+previews and fallback HEIC decoding. Restart Omnio after installation.
 The server stores uploaded originals even if FFmpeg is unavailable.
+The web and Android video previews offer embedded text subtitles when FFprobe
+is installed alongside FFmpeg. You can also open a UTF-8 SRT or VTT file for
+the current viewing session.
 
 | Platform | Install FFmpeg |
 | --- | --- |
@@ -117,10 +126,12 @@ from all backups and snapshots.
 | [web/public](web/public) | Web client source, built into `web/dist` |
 | [admin](admin) | Local administration panel |
 | [app](app) | Android client in Kotlin and Jetpack Compose |
+| [android-server](android-server) | Standalone Android host |
 | [desktop](desktop) and [desktop-server](desktop-server) | Tauri client and host |
 | [temporary-share](temporary-share) and [deploy](deploy) | Isolated download UI and deployment examples |
 
 Run `npm run check` and `npm run build:web` before opening a pull request.
+Use the `$omnio-sync` skill for confirmed changes that span clients or hosts.
 See [contribution instructions](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md),
 [security](docs/SECURITY.md) and [appearance](docs/APPEARANCE.md).
 

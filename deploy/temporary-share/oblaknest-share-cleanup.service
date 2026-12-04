@@ -1,5 +1,5 @@
 [Unit]
-Description=Remove expired OblakNest temporary share copies
+Description=Remove expired Omnio temporary share copies
 
 [Service]
 Type=oneshot

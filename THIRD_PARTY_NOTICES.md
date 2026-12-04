@@ -8,8 +8,9 @@ This source repository records exact dependency versions in its npm, Cargo,
 and Gradle lock/configuration files. Important components include:
 
 - [FFmpeg](https://ffmpeg.org/) is an optional external program used for video
-  posters and browser-compatible previews. It is not included in this source
-  repository or the project's installers. FFmpeg builds are licensed
+  posters and browser-compatible previews. Desktop installers use the system
+  FFmpeg. The Android server APK bundles FFmpeg and FFprobe from Termux with
+  their matching native dependencies. FFmpeg builds are licensed
   separately under LGPL or GPL terms depending on their configuration; see
   [FFmpeg's legal page](https://ffmpeg.org/legal.html). Anyone who independently
   redistributes an FFmpeg build is responsible for that build's license terms.

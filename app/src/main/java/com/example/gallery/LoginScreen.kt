@@ -111,3 +111,9 @@ fun LoginScreen(state: GalleryState, viewModel: GalleryViewModel) {
         }
     }
 }
+
+@GalleryPreview
+@Composable
+private fun LoginScreenPreview() = GalleryPreviewSurface {
+    LoginScreen(previewState().copy(token = "", username = ""), previewViewModel())
+}

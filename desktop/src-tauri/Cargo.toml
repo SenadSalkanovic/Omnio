@@ -25,7 +25,7 @@ reqwest = { version = "0.12", default-features = false, features = [
   "json",
   "multipart",
   "stream",
-  "rustls-tls",
+  "rustls-tls-native-roots",
 ] }
 notify = "8"
 walkdir = "2"

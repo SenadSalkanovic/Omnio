@@ -105,6 +105,8 @@ export async function moveUserStoredFiles(fromUser: DbUser, toUser: DbUser) {
     }
     for (const item of all<DriveRow>("SELECT * FROM drive_items WHERE userId = ? AND isFolder = 0", [fromUser.id])) {
       await copy(from.drive, to.drive, item.storagePath);
+      const preview = driveVideoPreviewPath(item);
+      if (fs.existsSync(safeStorageAbsolute(from.thumbs, preview))) await copy(from.thumbs, to.thumbs, preview);
     }
     for (const session of all<DriveUploadRow>("SELECT * FROM drive_upload_sessions WHERE userId = ?", [fromUser.id])) {
       if (session.uploadedBytes || fs.existsSync(safeStorageAbsolute(from.uploads, session.tempPath))) {
@@ -132,6 +134,10 @@ export async function moveUserStoredFiles(fromUser: DbUser, toUser: DbUser) {
     }
     release();
   }
+}
+
+export function driveVideoPreviewPath(item: Pick<DriveRow, "id">) {
+  return `drive-video/${item.id}.mp4`;
 }
 
 /**

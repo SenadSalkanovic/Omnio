@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OblakNest",
+  "productName": "Omnio",
   "version": "0.1.0",
   "identifier": "com.salkooblak.desktop",
   "build": {
@@ -19,11 +19,13 @@
     "active": true,
     "targets": ["deb", "appimage", "nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "shortDescription": "OblakNest desktop",
-    "longDescription": "OblakNest desktop client: your gallery in a native window, plus folders that upload themselves to the cloud.",
+    "shortDescription": "Omnio desktop",
+    "longDescription": "Omnio desktop client: your gallery in a native window, plus folders that upload themselves to the cloud.",
     "linux": {
       "deb": {
-        "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0"]
+        "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0"],
+        "conflicts": ["oblak-nest"],
+        "replaces": ["oblak-nest"]
       }
     }
   }

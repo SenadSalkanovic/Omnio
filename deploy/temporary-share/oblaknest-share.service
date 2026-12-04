@@ -1,5 +1,5 @@
 [Unit]
-Description=Isolated OblakNest temporary share reader
+Description=Isolated Omnio temporary share reader
 Requires=oblaknest-share.socket
 After=oblaknest-share.socket
 

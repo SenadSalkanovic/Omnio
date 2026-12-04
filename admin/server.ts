@@ -18,6 +18,9 @@ if (fs.existsSync(envFile)) {
 
 const app = express();
 const port = Number(process.env.ADMIN_PORT || 4002);
+const hostApi = process.env.HOST_ADMIN_API || "";
+const localApi = /^http:\/\/(?:127\.0\.0\.1|\[::1\]):\d{1,5}$/.test(hostApi) ? hostApi : "";
+const renderAdmin = (html: string) => renderBrandedHtml(html.replace("{{HOST_ADMIN_API}}", localApi));
 
 app.use((_req, res, next) => {
   res.setHeader(
@@ -27,7 +30,7 @@ app.use((_req, res, next) => {
       "script-src 'self'",
       "style-src 'self'",
       "img-src 'self' data:",
-      "connect-src 'self' http://127.0.0.1:* http://localhost:*",
+      "connect-src 'self' http://127.0.0.1:* http://localhost:*" + (localApi ? ` ${localApi}` : ""),
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -52,19 +55,19 @@ app.get("/metrics", (_req, res) => res.json(readProcessMetrics()));
 app.get("/index.html", (_req, res) =>
   fs.promises
     .readFile(path.join(__dirname, "public", "index.html"), "utf8")
-    .then((html) => res.type("html").send(renderBrandedHtml(html))),
+    .then((html) => res.type("html").send(renderAdmin(html))),
 );
 app.use(express.static(path.join(__dirname, "public"), { index: false }));
 app.use((req, res, next) => {
   if (req.method === "GET") {
     return fs.promises
       .readFile(path.join(__dirname, "public", "index.html"), "utf8")
-      .then((html) => res.type("html").send(renderBrandedHtml(html)));
+      .then((html) => res.type("html").send(renderAdmin(html)));
   }
   return next();
 });
 
-app.listen(port, "127.0.0.1", () => {
+export const adminServer = app.listen(port, "127.0.0.1", () => {
   console.log(`Gallery admin panel: http://127.0.0.1:${port}`);
 });
 

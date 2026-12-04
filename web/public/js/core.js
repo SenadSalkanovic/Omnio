@@ -40,7 +40,8 @@ export const imageObjectUrls = new Set();
 function getOrCreateDeviceId() {
   const existing = localStorage.getItem("galleryDeviceId");
   if (existing) return existing;
-  const next = crypto.randomUUID();
+  // The Android host also serves the web app over plain HTTP in development mode.
+  const next = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
   localStorage.setItem("galleryDeviceId", next);
   return next;
 }
@@ -81,10 +82,10 @@ export function mediaSrc(url) {
   return state.apiBase === location.origin ? `${state.apiBase}${url}` : null;
 }
 
-export async function loadAuthorizedUrl(url) {
+export async function loadAuthorizedUrl(url, { signal } = {}) {
   const direct = mediaSrc(url);
   if (direct) return direct;
-  const response = await apiFetch(url, { headers: authHeaders() });
+  const response = await apiFetch(url, { headers: authHeaders(), signal });
   if (!response.ok) return null;
   const objectUrl = URL.createObjectURL(await response.blob());
   imageObjectUrls.add(objectUrl);

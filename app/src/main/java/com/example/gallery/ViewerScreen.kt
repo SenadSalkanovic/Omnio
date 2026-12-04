@@ -334,3 +334,19 @@ fun authenticatedImageModel(url: String, authToken: String, deviceId: String): A
         }
     }
 }
+
+@GalleryPreview
+@Composable
+private fun ViewerScreenPreview() = GalleryPreviewSurface {
+    val items = previewItems()
+    ViewerScreen(
+        items = items,
+        selected = items[3],
+        onBack = {},
+        onSelect = {},
+        onDownloadFullRes = {},
+        onShare = {},
+        onFavorite = {},
+        onDelete = {},
+    )
+}

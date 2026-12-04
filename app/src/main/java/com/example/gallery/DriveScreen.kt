@@ -331,3 +331,33 @@ fun driveSubtitle(context: Context, item: DriveItem): String = if (item.isFolder
         shortDate(item.uploadedAtMillis),
     )
 }.uppercase()
+
+@GalleryPreview
+@Composable
+private fun DriveScreenPreview() = GalleryPreviewSurface {
+    val folder = DriveItem(
+        id = "f1",
+        parentId = null,
+        isFolder = true,
+        originalName = "Dokumenti",
+        mimeType = "",
+        sizeBytes = 0L,
+        uploadedAtMillis = 1_752_000_000_000L,
+        fileUrl = null,
+        authToken = "",
+        deviceId = "",
+    )
+    DriveScreen(
+        state = previewState().copy(
+            tab = GalleryTab.Drive,
+            driveItems = listOf(
+                folder,
+                folder.copy(id = "f2", isFolder = false, originalName = "pogodba.pdf", mimeType = "application/pdf", sizeBytes = 812_000L),
+                folder.copy(id = "f3", isFolder = false, originalName = "racun.jpg", mimeType = "image/jpeg", sizeBytes = 2_100_000L),
+                folder.copy(id = "f4", isFolder = false, originalName = "posnetek.mp4", mimeType = "video/mp4", sizeBytes = 48_000_000L),
+            ),
+        ),
+        viewModel = previewViewModel(),
+        onPickFiles = {},
+    )
+}

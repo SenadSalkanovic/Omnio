@@ -249,4 +249,11 @@
     <string name="preview_failed">Could not load this preview. Try again, download the file, or open it with another app.</string>
     <string name="preview_retry">Try again</string>
     <string name="delete_phone_confirm">Delete “%1$s” from this phone?</string>
+    <string name="video_subtitles">Subtitles</string>
+    <string name="video_subtitles_off">Off</string>
+    <string name="video_subtitles_add">Add SRT or VTT file</string>
+    <string name="video_subtitles_track">Track %1$d</string>
+    <string name="video_subtitles_error">Could not load subtitles. Use a UTF-8 SRT or VTT file.</string>
+    <string name="video_subtitles_embedded_error">Embedded subtitles are unavailable.</string>
+    <string name="video_preparing">Preparing video. This may take a few minutes.</string>
 </resources>

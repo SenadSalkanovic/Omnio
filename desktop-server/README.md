@@ -1,4 +1,4 @@
-# OblakNest Server
+# Omnio Server
 
 The host side of the desktop: it **runs the cloud on this PC**. One toggle, the settings that
 used to be a hand-written `.env`, and the admin panel in a window. No terminal, no Node

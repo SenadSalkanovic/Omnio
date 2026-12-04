@@ -105,7 +105,7 @@ const ownerServer = http.createServer(async (req, res) => {
   }
   try {
     let data = await fs.readFile(file);
-    if (p === "/") data = Buffer.from(data.toString().replaceAll("{{APP_NAME}}", "OblakNest"));
+    if (p === "/") data = Buffer.from(data.toString().replaceAll("{{APP_NAME}}", "Omnio"));
     res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" });
     res.end(data);
   } catch {
@@ -177,6 +177,11 @@ try {
         for (const width of [320, 390, 1440, 1920]) {
           await guest.setViewportSize({ width, height: 900 });
           await owner.setViewportSize({ width, height: 900 });
+          const ownerSurface = await owner.locator(".temporaryShareDialog").evaluate((n) => getComputedStyle(n).backgroundColor);
+          await guest.waitForFunction(
+            (surface) => getComputedStyle(document.querySelector(".sharePanel")).backgroundColor === surface,
+            ownerSurface,
+          );
           const publicMetrics = await guest.locator(".sharePanel").evaluate((n) => ({
             surface: getComputedStyle(n).backgroundColor,
             rule: getComputedStyle(n).borderRadius,
@@ -184,10 +189,6 @@ try {
             width: n.getBoundingClientRect().width,
             overflow: document.documentElement.scrollWidth > innerWidth,
           }));
-          await owner.waitForFunction(
-            (surface) => getComputedStyle(document.querySelector(".temporaryShareDialog")).backgroundColor === surface,
-            publicMetrics.surface,
-          );
           const ownerMetrics = await owner.locator(".temporaryShareDialog").evaluate((n) => ({
             surface: getComputedStyle(n).backgroundColor,
             font: getComputedStyle(n).fontFamily,

@@ -1,4 +1,4 @@
-//! OblakNest Server — the host side of the desktop.
+//! Omnio Server — the host side of the desktop.
 //!
 //! This app hosts the cloud on this PC and nothing else. Two windows:
 //!
@@ -62,7 +62,7 @@ pub fn run() {
             commands::open_admin,
         ])
         .build(tauri::generate_context!())
-        .expect("could not start OblakNest Server")
+        .expect("could not start Omnio Server")
         .run(|app, event| match event {
             // Hiding the pane must not end the process — that is what keeps the
             // cloud up while nobody is looking at it.

@@ -1,5 +1,5 @@
 [Unit]
-Description=OblakNest temporary share proxy socket
+Description=Omnio temporary share proxy socket
 
 [Socket]
 ListenStream=/run/oblaknest-share.sock

@@ -135,8 +135,8 @@ shares must never be restored from backups.
 
 Android with JDK 21: `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
 The unit tests cover password Unicode/byte limits, local/folder selection rejection,
-server ID mapping and public URL validation. Native Compose previews live in
-`app/src/debug/java/com/example/gallery/TemporarySharePreviews.kt`. Device checks
+server ID mapping and public URL validation. Android Studio previews live in
+[`TemporaryShareDialog.kt`](../app/src/main/java/com/example/gallery/TemporaryShareDialog.kt). Device checks
 must cover selection, the keyboard/dialog at large text sizes, rotation, cancellation,
 copy/share and the actual authenticated API flow. A successful build is not a
 device or end-to-end deployment test.

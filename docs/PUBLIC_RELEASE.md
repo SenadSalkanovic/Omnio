@@ -1,4 +1,4 @@
-# Publishing OblakNest on GitHub
+# Publishing Omnio on GitHub
 
 Publish from the reviewed public source repository. It should contain the
 license and notices, lockfiles, source, editable artwork and build instructions.
@@ -10,7 +10,7 @@ private deployment records or unrelated files.
 Create an empty GitHub repository, then add its URL in the public checkout:
 
 ```sh
-git remote add origin https://github.com/YOUR-ACCOUNT/oblaknest.git
+git remote add origin https://github.com/YOUR-ACCOUNT/omnio.git
 git push -u origin main
 ```
 

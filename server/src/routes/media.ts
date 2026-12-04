@@ -4,6 +4,7 @@ import { Router, type RequestHandler } from "express";
 import { randomUUID as uuid } from "node:crypto";
 import { run } from "../db.js";
 import { ingestWithDedup } from "../mediaIngest.js";
+import { addSubtitleRoutes } from "../videoSubtitles.js";
 import {
   getMediaForUser,
   mediaByChecksum,
@@ -20,6 +21,7 @@ import {
   safeDisplayName,
   safeFilename,
   safeMimeType,
+  safeStorageAbsolute,
   sendStoredFile,
   setImmutableCache,
   storageRootsForUser,
@@ -28,6 +30,12 @@ import {
 
 export function createMediaRouter(upload: { single(fieldName: string): RequestHandler }) {
   const router = Router();
+  addSubtitleRoutes(router, (req) => {
+    const item = getMediaForUser(String(req.params.id), req.auth!.id);
+    return item?.mediaType === "video"
+      ? safeStorageAbsolute(storageRootsForUser(req.user!).originals, item.storagePath)
+      : null;
+  });
 
   // Newest-first listing. Without ?limit the full library is returned (the
   // Android client syncs everything); with ?limit=N[&before=cursor] it pages

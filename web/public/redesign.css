@@ -449,10 +449,27 @@ body.authed main {
 .driveHeader:empty {
   display: none;
 }
+.driveContext {
+  display: grid;
+  margin-bottom: 18px;
+}
+.driveContext > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 54px;
+  margin-bottom: 0;
+}
+.driveContext:has(.driveSelectionBar:not(.hidden)) {
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+}
+.driveContext:has(.driveSelectionBar:not(.hidden)) .drivePath {
+  visibility: hidden;
+}
 .drivePath {
   display: flex;
   flex-wrap: wrap;
-  margin-bottom: 18px;
 }
 .drivePath button {
   border-color: transparent;
@@ -475,15 +492,11 @@ body.authed main {
   color: var(--accent);
 }
 .driveSelectionBar {
-  position: sticky;
-  top: 8px;
-  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 10px;
-  margin-bottom: 16px;
+  padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--color-surface);

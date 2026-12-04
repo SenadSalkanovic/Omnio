@@ -186,20 +186,30 @@ async function ffmpegThumbnail(inputPath: string, outputPath: string) {
 
 // 720p H.264/AAC playback proxy with faststart so streaming starts before the
 // whole file arrives. Originals stay untouched for downloads.
-async function ffmpegPreview(inputPath: string, outputPath: string) {
+export async function ffmpegPreview(inputPath: string, outputPath: string, driveSignal?: AbortSignal) {
   const status = await getFfmpegStatus();
   if (!status.available || !status.previewAvailable) return false;
   try {
     await execFileAsync(
       status.command,
       [
+        "-nostdin",
+        "-loglevel",
+        "error",
         "-y",
+        ...(driveSignal ? ["-protocol_whitelist", "file", "-format_whitelist", "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2"] : []),
         "-i",
         inputPath,
+        "-map",
+        "0:V:0",
+        "-map",
+        "0:a:0?",
         "-vf",
-        `scale=-2:min(${previewMaxHeight}\\,ih)`,
+        `scale=-2:max(2\\,min(${previewMaxHeight}\\,trunc(ih/2)*2))`,
         "-c:v",
         "libx264",
+        "-pix_fmt",
+        "yuv420p",
         "-preset",
         "veryfast",
         "-crf",
@@ -212,7 +222,7 @@ async function ffmpegPreview(inputPath: string, outputPath: string) {
         "+faststart",
         outputPath,
       ],
-      { timeout: 15 * 60 * 1000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
+      { signal: driveSignal, timeout: (driveSignal ? 120 : 15) * 60 * 1000, windowsHide: true },
     );
     return true;
   } catch {

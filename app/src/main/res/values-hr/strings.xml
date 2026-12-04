@@ -248,4 +248,11 @@
     <string name="preview_failed">Pregled nije moguće učitati. Pokušajte ponovno, preuzmite datoteku ili je otvorite drugom aplikacijom.</string>
     <string name="preview_retry">Pokušaj ponovno</string>
     <string name="delete_phone_confirm">Izbrisati „%1$s” s ovog telefona?</string>
+    <string name="video_subtitles">Titlovi</string>
+    <string name="video_subtitles_off">Isključeno</string>
+    <string name="video_subtitles_add">Dodaj SRT ili VTT datoteku</string>
+    <string name="video_subtitles_track">Zapis %1$d</string>
+    <string name="video_subtitles_error">Titlovi se ne mogu učitati. Odaberi SRT ili VTT datoteku kodiranu kao UTF-8.</string>
+    <string name="video_subtitles_embedded_error">Ugrađeni titlovi nisu dostupni.</string>
+    <string name="video_preparing">Pripremamo video. To može potrajati nekoliko minuta.</string>
 </resources>

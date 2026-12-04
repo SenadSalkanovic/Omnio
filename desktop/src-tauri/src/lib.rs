@@ -1,4 +1,4 @@
-//! OblakNest desktop — the client side.
+//! Omnio desktop — the client side.
 //!
 //! Two windows over one identity:
 //!
@@ -83,7 +83,7 @@ pub fn run() {
             commands::open_sync,
         ])
         .build(tauri::generate_context!())
-        .expect("could not start OblakNest desktop")
+        .expect("could not start Omnio desktop")
         .run(|_app, event| {
             // Hiding the last window must not end the process — that is what
             // makes "drop a file in the folder and forget about it" work.

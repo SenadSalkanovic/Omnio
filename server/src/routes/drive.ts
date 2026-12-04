@@ -1,7 +1,7 @@
 import { storageWrite } from "../storageWrites.js";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { Router, type RequestHandler } from "express";
+import { Router, type Request, type RequestHandler } from "express";
 import { randomUUID as uuid } from "node:crypto";
 import {
   driveUploadChunkSizeBytes,
@@ -10,6 +10,9 @@ import {
   driveUploadMaxSessionsPerUser,
 } from "../config.js";
 import { all, one, run } from "../db.js";
+import { driveVideoPreviewStatus, prepareDriveVideoPreview, removeDriveVideoPreview } from "../driveVideoPreview.js";
+import { classifyMedia, fileExtension } from "../mediaIngest.js";
+import { addSubtitleRoutes } from "../videoSubtitles.js";
 import {
   drivePathForUser,
   driveResponse,
@@ -20,6 +23,7 @@ import {
   usageForUser,
 } from "../repositories.js";
 import {
+  driveVideoPreviewPath,
   normalizeStoragePath,
   safeDisplayName,
   safeFilename,
@@ -56,6 +60,42 @@ function uploadSessionWrite(handler: RequestHandler) {
 
 export function createDriveRouter() {
   const router = Router();
+  const videoItem = (req: Request) => {
+    const item = getDriveForUser(String(req.params.id), req.auth!.id);
+    return item && !item.isFolder && classifyMedia(item.mimeType, fileExtension(item.originalName)) === "video" ? item : null;
+  };
+  addSubtitleRoutes(router, (req) => {
+    const item = videoItem(req);
+    return item ? safeStorageAbsolute(storageRootsForUser(req.user!).drive, item.storagePath) : null;
+  });
+
+  router.post("/:id/video-preview", storageWrite((req, res) => {
+    const item = videoItem(req);
+    if (!item) return res.sendStatus(404);
+    if (!/\.(mkv|mp4)$/i.test(item.originalName) && !["video/mp4", "video/x-matroska"].includes(item.mimeType)) {
+      return res.sendStatus(415);
+    }
+    const roots = storageRootsForUser(req.user!);
+    const status = prepareDriveVideoPreview(
+      safeStorageAbsolute(roots.drive, item.storagePath),
+      safeStorageAbsolute(roots.thumbs, driveVideoPreviewPath(item)),
+    );
+    return res.status(status === "busy" ? 503 : status === "ready" ? 200 : 202).json({ status });
+  }));
+
+  router.get("/:id/video-preview", (req, res) => {
+    const item = videoItem(req);
+    if (!item) return res.sendStatus(404);
+    const output = safeStorageAbsolute(storageRootsForUser(req.user!).thumbs, driveVideoPreviewPath(item));
+    return res.set("Cache-Control", "no-store").json({ status: driveVideoPreviewStatus(output) });
+  });
+
+  router.get("/:id/video-preview/file", (req, res) => {
+    const item = videoItem(req);
+    if (!item) return res.sendStatus(404);
+    res.type("video/mp4");
+    return sendStoredFile(req, res, storageRootsForUser(req.user!).thumbs, driveVideoPreviewPath(item));
+  });
 
   router.get("/", (req, res) => {
     const parentId = optionalDriveParentId(req.query.parentId);
@@ -315,4 +355,5 @@ async function deleteDriveTree(user: DbUser, item: DriveRow) {
     await unlinkStoredFile(roots.drive, item.storagePath);
   }
   run("DELETE FROM drive_items WHERE id = ? AND userId = ?", [item.id, user.id]);
+  if (!item.isFolder) await removeDriveVideoPreview(safeStorageAbsolute(roots.thumbs, driveVideoPreviewPath(item)));
 }

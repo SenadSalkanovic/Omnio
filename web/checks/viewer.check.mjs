@@ -118,7 +118,16 @@ globalThis.window = {
   scrollY: 0,
 };
 globalThis.location = { origin: "http://127.0.0.1:4000" };
-globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+const storage = new Map();
+globalThis.localStorage = {
+  getItem: (key) => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, value),
+  removeItem: (key) => storage.delete(key),
+};
+Object.defineProperty(globalThis, "crypto", {
+  value: { getRandomValues: crypto.getRandomValues.bind(crypto) },
+  configurable: true,
+});
 Object.defineProperty(globalThis, "navigator", {
   value: { language: "en", platform: "test", userAgent: "test" },
   configurable: true,
@@ -162,7 +171,15 @@ const finishDecode = (url, error) => {
 };
 
 const { state } = await import("../public/js/core.js");
+assert.match(state.deviceId, /^[0-9a-f]{32}$/);
+assert.equal(storage.get("galleryDeviceId"), state.deviceId);
 const { openViewer } = await import("../public/js/viewer.js");
+const { subtitleFileAsVtt } = await import("../public/js/video-subtitles.js");
+assert.equal(
+  subtitleFileAsVtt("translation.SRT", "\uFEFF1\r\n00:00:00,250 --> 00:00:02,750\r\nŽivjo, svet!\r\n"),
+  "WEBVTT\n\n00:00:00.250 --> 00:00:02.750\nŽivjo, svet!\n",
+);
+assert.throws(() => subtitleFileAsVtt("bad.vtt", "<html>"));
 
 const viewerImage = element("#viewerImage");
 const viewerVideo = element("#viewerVideo");

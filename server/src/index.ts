@@ -73,7 +73,7 @@ await fsp.mkdir(appUpdateRoot, { recursive: true });
 await initializeTemporaryShares().catch(() => console.warn("Temporary sharing disabled: install/configure its isolated storage and reader first."));
 setInterval(() => { void sweepTemporaryShares().catch(() => console.error("Temporary share cleanup failed; will retry.")); }, 60_000).unref();
 
-const app = express();
+export const app = express();
 const uploadLimits = {
   fileSize: directUploadMaxFileSizeBytes,
   fieldNameSize: 64,
@@ -186,7 +186,7 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 const port = Number(process.env.API_PORT || 4000);
-app.listen(port, host, () => {
+export const apiServer = app.listen(port, host, () => {
   console.log(`Gallery API and web app: http://${host}:${port}`);
   console.log(`Admin username: ${adminUsername}`);
   if (adminPassword === defaultAdminPassword) {

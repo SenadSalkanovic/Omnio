@@ -17,6 +17,7 @@ const sourceEntries = [
   ".nvmrc",
   ".gitignore",
   ".gitattributes",
+  ".agents/skills/omnio-sync",
   ".github",
   ".gitlab-ci.yml",
   "package.json",
@@ -31,6 +32,10 @@ const sourceEntries = [
   "app/build.gradle.kts",
   "app/proguard-rules.pro",
   "app/src",
+  "android-server/README.md",
+  "android-server/build.gradle.kts",
+  "android-server/src",
+  "android-server/tools",
   "server",
   "admin",
   "web/public",
@@ -58,6 +63,7 @@ const excluded = new Set([
   ".claude",
   ".hallmark",
   ".playwright-mcp",
+  "__pycache__",
 ]);
 const privatePaths = new Set([
   "branding/New folder",
@@ -72,9 +78,9 @@ const privatePaths = new Set([
 ]);
 
 export async function createSourceArchive(destination, root = repoRoot) {
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "oblaknest-source-"));
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "omnio-source-"));
   try {
-    const source = path.join(temp, "oblaknest");
+    const source = path.join(temp, "omnio");
     await fs.mkdir(source);
     for (const entry of sourceEntries) {
       const input = path.join(root, entry);
@@ -97,7 +103,7 @@ export async function createSourceArchive(destination, root = repoRoot) {
       });
     }
     await fs.mkdir(path.dirname(destination), { recursive: true });
-    execFileSync("tar", ["-czf", path.resolve(destination), "-C", temp, "oblaknest"]);
+    execFileSync("tar", ["-czf", path.resolve(destination), "-C", temp, "omnio"]);
   } finally {
     await fs.rm(temp, { recursive: true, force: true });
   }

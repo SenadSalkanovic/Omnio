@@ -179,3 +179,13 @@ fun SwipeReviewScreen(state: GalleryState, viewModel: GalleryViewModel) {
         }
     }
 }
+
+@GalleryPreview
+@Composable
+private fun SwipeReviewScreenPreview() = GalleryPreviewSurface {
+    val items = previewItems(8)
+    SwipeReviewScreen(
+        previewState(items).copy(tab = GalleryTab.Swipe, swipeQueue = items, swipeIndex = 2),
+        previewViewModel(),
+    )
+}

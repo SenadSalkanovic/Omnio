@@ -16,7 +16,7 @@ if (fs.existsSync(envFile)) {
   }
 }
 
-export const appName = process.env.APP_NAME || "OblakNest";
+export const appName = process.env.APP_NAME || "Omnio";
 
 export function renderBrandedHtml(html: string, name = appName): string {
   const escaped = name

@@ -51,6 +51,16 @@ import kotlinx.coroutines.withContext
 
 private const val TEXT_PREVIEW_BYTES = 256 * 1024
 
+@GalleryPreview
+@Composable
+private fun DriveFilePreview() = GalleryPreviewSurface {
+    DrivePreviewDialog(
+        item = DriveItem("preview", null, false, "backup.zip", "application/zip", 92_000_000L, 0L, null, "", ""),
+        viewModel = previewViewModel(),
+        onDismiss = {},
+    )
+}
+
 @Composable
 fun DrivePreviewDialog(item: DriveItem, viewModel: GalleryViewModel, onDismiss: () -> Unit) {
     val kind = remember(item) { drivePreviewKind(item) }

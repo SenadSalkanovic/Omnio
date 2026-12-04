@@ -1,5 +1,5 @@
 const state = {
-  apiBase: localStorage.getItem("adminApiBase") || "http://127.0.0.1:4000",
+  apiBase: document.querySelector("#apiBase").dataset.hostApi || localStorage.getItem("adminApiBase") || "http://127.0.0.1:4000",
   token: "",
   users: [],
   devices: [],

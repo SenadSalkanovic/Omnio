@@ -29,3 +29,14 @@ fun DeleteConfirmationDialog(
         },
     )
 }
+
+@GalleryPreview
+@Composable
+private fun DeleteConfirmationPreview() = GalleryPreviewSurface {
+    DeleteConfirmationDialog(
+        title = stringResource(R.string.action_delete),
+        message = stringResource(R.string.delete_cloud_confirm, "IMG_2401.jpg"),
+        onDismiss = {},
+        onConfirm = {},
+    )
+}

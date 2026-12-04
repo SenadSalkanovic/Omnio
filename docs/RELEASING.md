@@ -58,15 +58,19 @@ node desktop-server/build-ui.mjs
 ./gradlew :app:testDebugUnitTest
 ```
 
+Run the [client/server compatibility checks](COMPATIBILITY.md) against the
+artifacts you will distribute.
+
 ### 1. Decide whether the version changes
 
-The three apps version independently:
+The packaged apps version independently.
 
 | App | Where the version lives | Bumped by |
 | --- | --- | --- |
 | Desktop client | `desktop/src-tauri/tauri.conf.json` | you, by hand |
 | Desktop server | `desktop-server/src-tauri/tauri.conf.json` | you, by hand |
-| Android | `app/build.gradle.kts` | `--apk`, automatically |
+| Android client | `app/build.gradle.kts` | `--apk`, automatically |
+| Android server | `android-server/build.gradle.kts` | you, by hand |
 
 Bump a desktop version whenever you hand out a rebuild. Windows decides
 "install" vs "upgrade" from that number, so shipping two different builds as
@@ -74,7 +78,11 @@ Bump a desktop version whenever you hand out a rebuild. Windows decides
 `"version"` field in the app's `tauri.conf.json` (and the matching `Cargo.toml`
 if you like them consistent — nothing reads it).
 
-The filenames follow: `0.2.0` gives `OblakNest_0.2.0_x64-setup.exe`.
+The filenames follow: `0.2.0` gives `Omnio_0.2.0_x64-setup.exe`.
+
+If the previous Windows build is installed under its former name, uninstall
+that copy before running the Omnio installer. Leave the app-data deletion box
+unchecked to keep the existing sign-in, watched folders and server settings.
 
 ### 2. Build
 
@@ -110,8 +118,8 @@ than quietly producing a half-empty folder.
 Set-up/
   READ ME FIRST.txt
   windows/
-    1 - server/                     OblakNest Server_*_x64-setup.exe
-    2 - gallery and folder sync/    OblakNest_*_x64-setup.exe
+    1 - server/                     Omnio Server_*_x64-setup.exe
+    2 - gallery and folder sync/    Omnio_*_x64-setup.exe
     MicrosoftEdgeWebview2Setup.exe
     READ ME FIRST.txt
   linux/
@@ -169,7 +177,7 @@ updates itself, but only once you publish the new build:
 
 1. Open **Administration** in the server app.
 2. Go to the app-update section.
-3. Upload `Set-up/android/oblaknest-<version>.apk` (the prefix follows `APP_NAME`).
+3. Upload `Set-up/android/omnio-<version>.apk` (the prefix follows `APP_NAME`).
 4. Enter the **versionName** and **versionCode** the script printed — exactly.
    The phone compares `versionCode` against its own; get it wrong and either
    nothing is offered, or an update is offered forever.
@@ -199,6 +207,14 @@ which cannot be installed. The script stops rather than shipping one.
 
 See [publishing](PUBLIC_RELEASE.md) before attaching installers to a GitHub
 Release. Keep `release.jks` and `release.properties` private.
+
+### Android server APK
+
+The [Android host build](../android-server/README.md#build) produces
+`android-server/build/outputs/apk/debug/android-server-debug.apk` with the
+shared API, web app and admin panel. It uses its own app ID and version.
+Use the same signing key as the installed host when testing upgrades, and
+confirm the existing server configuration and library survive the update.
 
 ---
 

@@ -16,14 +16,13 @@ import {
   viewerName,
   viewerText,
   viewerImage,
-  viewerVideo,
   viewerFrame,
   favoriteButton,
   deleteButton,
   downloadButton,
 } from "./dom.js";
 import { setUploadStatus, clearUploadStatusSoon, holdUploadStatus, updateStorage } from "./shell.js";
-import { beginViewerNavigation, isViewerNavigationCurrent, clearViewerSurfaces, updateViewerNav } from "./viewer.js";
+import { beginViewerNavigation, isViewerNavigationCurrent, clearViewerSurfaces, showVideo, updateViewerNav, viewerVideoSignal } from "./viewer.js";
 
 export async function loadDrive() {
   const suffix = state.driveParentId ? `?parentId=${encodeURIComponent(state.driveParentId)}` : "";
@@ -169,7 +168,7 @@ function driveIconClass(item) {
   if (item.isFolder) return "folder";
   if (item.mimeType === "application/pdf" || item.originalName.toLowerCase().endsWith(".pdf")) return "pdf";
   if (item.mimeType?.startsWith("image/")) return "image";
-  if (item.mimeType?.startsWith("video/")) return "video";
+  if (item.mimeType?.startsWith("video/") || /\.(mkv|mp4)$/i.test(item.originalName)) return "video";
   if (item.mimeType?.startsWith("text/")) return "text";
   if (item.originalName.toLowerCase().endsWith(".zip")) return "zip";
   return "file";
@@ -331,6 +330,12 @@ async function previewDriveItem(item) {
   viewerText.textContent = t("preview_unavailable");
   viewerText.classList.remove("hidden");
   if (!viewer.open) viewer.showModal();
+  if (driveIconClass(item) === "video") {
+    downloadButton.href = mediaSrc(item.fileUrl) || "#";
+    downloadButton.download = item.originalName;
+    await previewDriveVideo(item, generation);
+    return;
+  }
   let response;
   try { response = await apiFetch(item.fileUrl, { headers: authHeaders() }); } catch { return; }
   if (!response.ok || !isViewerNavigationCurrent(generation, item)) return;
@@ -355,10 +360,6 @@ async function previewDriveItem(item) {
       viewerText.classList.add("hidden");
       viewerImage.src = objectUrl;
       viewerImage.classList.remove("hidden");
-    } else if (type.startsWith("video/")) {
-      viewerText.classList.add("hidden");
-      viewerVideo.src = objectUrl;
-      viewerVideo.classList.remove("hidden");
     } else if (type === "application/pdf" || item.originalName.toLowerCase().endsWith(".pdf")) {
       viewerText.classList.add("hidden");
       viewerFrame.src = objectUrl;
@@ -368,6 +369,37 @@ async function previewDriveItem(item) {
     }
   }
   if (!viewer.open) viewer.showModal();
+}
+
+async function previewDriveVideo(item, generation) {
+  const path = `/api/drive/${encodeURIComponent(item.id)}`;
+  const signal = viewerVideoSignal();
+  const current = () => isViewerNavigationCurrent(generation, item) && !signal.aborted;
+  const options = { subtitlesPath: `${path}/subtitles`, reportFailure: false };
+  viewerText.classList.add("videoStatus");
+  viewerText.textContent = t("video_loading");
+  if (await showVideo(item, item.fileUrl, null, generation, options) || !current()) return;
+
+  if (/\.(mkv|mp4)$/i.test(item.originalName) || ["video/mp4", "video/x-matroska"].includes(item.mimeType)) {
+    viewerText.textContent = t("video_preparing");
+    try {
+      const preview = `${path}/video-preview`;
+      let { status } = await api(preview, { method: "POST", signal });
+      while (current() && status === "preparing") {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        if (!current()) return;
+        ({ status } = await api(preview, { signal }));
+      }
+      if (current() && status === "ready" && await showVideo(item, `${preview}/file`, null, generation, options)) return;
+    } catch {
+      // The original stays available even if a preview cannot be prepared.
+    }
+  }
+  if (!current()) return;
+  viewerText.textContent = t("preview_unavailable");
+  const retry = document.querySelector("#viewerVideoRetry");
+  retry.hidden = false;
+  retry.onclick = () => void previewDriveItem(item);
 }
 
 driveUploadButton.addEventListener("click", () => driveUploadInput.click());

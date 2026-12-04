@@ -1,7 +1,7 @@
 # Upstream license material
 
 This directory contains third-party license texts, not additional restrictions
-on OblakNest's original material. They retain their upstream licenses.
+on Omnio's original material. They retain their upstream licenses.
 
 ## Optional models
 

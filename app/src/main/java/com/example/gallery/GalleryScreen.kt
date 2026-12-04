@@ -287,3 +287,22 @@ fun GalleryFastScrollbar(gridState: LazyGridState, label: String, modifier: Modi
         }
     }
 }
+
+@GalleryPreview
+@Composable
+private fun GalleryScreenPreview() = GalleryPreviewSurface {
+    GalleryScreen(previewState(), previewViewModel())
+}
+
+@GalleryPreview
+@Composable
+private fun GalleryScreenSelectionPreview() = GalleryPreviewSurface {
+    val items = previewItems()
+    GalleryScreen(
+        previewState(items).copy(
+            selectionMode = true,
+            selectedKeys = setOf(items[1].id, items[4].id, items[5].id),
+        ),
+        previewViewModel(),
+    )
+}

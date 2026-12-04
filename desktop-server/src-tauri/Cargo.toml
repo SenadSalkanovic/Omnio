@@ -2,7 +2,7 @@
 name = "gallery-server-desktop"
 version = "0.1.0"
 license = "AGPL-3.0-or-later"
-description = "OblakNest Server: hosts the cloud on this PC, with the admin panel"
+description = "Omnio Server: hosts the cloud on this PC, with the admin panel"
 edition = "2021"
 rust-version = "1.77"
 

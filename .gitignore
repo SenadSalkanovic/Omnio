@@ -33,6 +33,8 @@ keystore.properties
 /web/dist
 /build
 /app/build
+/android-server/build
+__pycache__/
 /captures
 *.apk
 *.aab

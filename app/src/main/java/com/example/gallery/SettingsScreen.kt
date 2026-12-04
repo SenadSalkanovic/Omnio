@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,12 +61,23 @@ fun SettingsScreen(
     state: GalleryState,
     viewModel: GalleryViewModel,
     onDeleteUploadedLocalCopies: () -> Unit,
+) = SettingsContent(state, viewModel, onDeleteUploadedLocalCopies, SettingsPage.HOME)
+
+@Composable
+private fun SettingsContent(
+    state: GalleryState,
+    viewModel: GalleryViewModel,
+    onDeleteUploadedLocalCopies: () -> Unit,
+    initialPage: SettingsPage,
 ) {
     val context = LocalContext.current
-    var page by rememberSaveable { mutableStateOf(SettingsPage.HOME) }
+    val isPreview = LocalInspectionMode.current
+    var page by rememberSaveable { mutableStateOf(initialPage) }
     val pageState = rememberSaveableStateHolder()
     var confirmLocalDelete by remember { mutableStateOf(false) }
-    BackHandler(enabled = page != SettingsPage.HOME) { page = SettingsPage.HOME }
+    if (!isPreview) {
+        BackHandler(enabled = page != SettingsPage.HOME) { page = SettingsPage.HOME }
+    }
     val paletteLabels = listOf(R.string.palette_forest, R.string.palette_ocean, R.string.palette_sand, R.string.palette_graphite, R.string.palette_oled, R.string.palette_midnight, R.string.palette_burgundy, R.string.palette_mono, R.string.palette_phosphor)
     val styleLabels = listOf(R.string.style_classic, R.string.style_terminal, R.string.style_minimal, R.string.style_bohemian, R.string.style_maximal)
     var serverUrl by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
@@ -195,11 +207,12 @@ fun SettingsScreen(
                     // Language names stay in their own language on purpose.
                     val tags = listOf("", "en", "sl", "hr")
                     val languages = listOf(stringResource(R.string.language_system), "English", "Slovenščina", "Hrvatski")
+                    val selectedLanguage = if (isPreview) "" else AppLocale.get(context)
                     Column(Modifier.selectableGroup()) {
                         tags.forEachIndexed { index, tag ->
                             Row(
-                                Modifier.fillMaxWidth().selectable(AppLocale.get(context) == tag, role = Role.RadioButton) {
-                                    if (AppLocale.get(context) != tag) {
+                                Modifier.fillMaxWidth().selectable(selectedLanguage == tag, role = Role.RadioButton) {
+                                    if (!isPreview && AppLocale.get(context) != tag) {
                                         AppLocale.set(context, tag)
                                         (context as? Activity)?.recreate()
                                     }
@@ -207,7 +220,7 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(languages[index], modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                                RadioButton(selected = AppLocale.get(context) == tag, onClick = null)
+                                RadioButton(selected = selectedLanguage == tag, onClick = null)
                             }
                         }
                     }
@@ -546,3 +559,37 @@ private fun showHourPicker(context: android.content.Context, title: Int, hour: I
 }
 
 private fun hourLabel(hour: Int): String = "${hour.coerceIn(0, 23).toString().padStart(2, '0')}:00"
+
+@GalleryPreview
+@Composable
+private fun SettingsScreenPreview() = SettingsPagePreview(SettingsPage.HOME)
+
+@GalleryPreview
+@Composable
+private fun BackupPreview() = SettingsPagePreview(SettingsPage.BACKUP)
+
+@GalleryPreview
+@Composable
+private fun StoragePreview() = SettingsPagePreview(SettingsPage.STORAGE)
+
+@GalleryPreview
+@Composable
+private fun AppearanceAndLanguagePreview() = SettingsPagePreview(SettingsPage.APPEARANCE)
+
+@GalleryPreview
+@Composable
+private fun AccountAndServerPreview() = SettingsPagePreview(SettingsPage.ACCOUNT)
+
+@GalleryPreview
+@Composable
+private fun AboutAndUpdatesPreview() = SettingsPagePreview(SettingsPage.ABOUT)
+
+@Composable
+private fun SettingsPagePreview(page: SettingsPage) = GalleryPreviewSurface {
+    SettingsContent(
+        state = previewState().copy(autoUpload = true, tab = GalleryTab.Menu),
+        viewModel = previewViewModel(),
+        onDeleteUploadedLocalCopies = {},
+        initialPage = page,
+    )
+}

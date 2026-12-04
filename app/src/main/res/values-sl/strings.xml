@@ -248,4 +248,11 @@
     <string name="preview_failed">Predogleda ni mogoče naložiti. Poskusite znova, prenesite datoteko ali jo odprite z drugo aplikacijo.</string>
     <string name="preview_retry">Poskusi znova</string>
     <string name="delete_phone_confirm">Izbrišem »%1$s« s tega telefona?</string>
+    <string name="video_subtitles">Podnapisi</string>
+    <string name="video_subtitles_off">Izklopljeno</string>
+    <string name="video_subtitles_add">Dodaj datoteko SRT ali VTT</string>
+    <string name="video_subtitles_track">Sled %1$d</string>
+    <string name="video_subtitles_error">Podnapisov ni bilo mogoče naložiti. Izberi datoteko SRT ali VTT v zapisu UTF-8.</string>
+    <string name="video_subtitles_embedded_error">Vgrajeni podnapisi niso na voljo.</string>
+    <string name="video_preparing">Pripravljamo video. To lahko traja nekaj minut.</string>
 </resources>

@@ -89,3 +89,9 @@ private fun RowScope.TabItem(
         )
     }
 }
+
+@GalleryPreview
+@Composable
+private fun GalleryBottomBarPreview() = GalleryPreviewSurface {
+    GalleryBottomBar(GalleryTab.Pictures, onSelect = {})
+}

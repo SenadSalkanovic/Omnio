@@ -37,6 +37,7 @@ import {
 import {
   StorageRootError,
   albumRootsForOwner,
+  driveVideoPreviewPath,
   ensureUserStorageDirectories,
   hashFile,
   moveUserStoredFiles,
@@ -332,7 +333,11 @@ export function createAdminRouter(apkUpload: { single(fieldName: string): Reques
         .concat(
           drive
             .filter((item) => !Boolean(item.isFolder))
-            .map((item) => unlinkStoredFile(roots.drive, item.storagePath)),
+            .flatMap((item) => [
+              unlinkStoredFile(roots.drive, item.storagePath),
+              unlinkStoredFile(roots.thumbs, driveVideoPreviewPath(item)),
+              unlinkStoredFile(roots.thumbs, `${driveVideoPreviewPath(item)}.partial.mp4`),
+            ]),
         ),
     );
     // Remove each owned album's storage tree wholesale.

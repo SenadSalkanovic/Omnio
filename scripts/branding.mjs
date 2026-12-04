@@ -16,11 +16,15 @@ if (fs.existsSync(envFile)) {
   }
 }
 
-export const appName = process.env.APP_NAME || "OblakNest";
+export const appName = process.env.APP_NAME || "Omnio";
 export const appNameHtml = appName
   .replaceAll("&", "&amp;")
   .replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;")
   .replaceAll("'", "&#39;");
-export const appIconPath = path.resolve(repoRoot, process.env.APP_ICON || "branding/oblaknest.svg");
+const defaultIcon = path.join(repoRoot, "branding/omnio.svg");
+const configuredIcon = path.resolve(repoRoot, process.env.APP_ICON || defaultIcon);
+export const appIconPath = configuredIcon === path.join(repoRoot, "branding/oblaknest.svg") && !fs.existsSync(configuredIcon)
+  ? defaultIcon
+  : configuredIcon;

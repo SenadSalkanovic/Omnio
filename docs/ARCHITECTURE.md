@@ -45,6 +45,7 @@ second backend — the admin panel has its own tiny static server
 | [app](../app) | The Android app (Kotlin, Jetpack Compose) |
 | [desktop](../desktop) | The desktop client (Tauri): gallery window, folder sync |
 | [desktop-server](../desktop-server) | The desktop server app (Tauri): runs the server + admin on this PC |
+| [android-server](../android-server) | The Android server app: packages the API, web and admin with an Android runtime |
 | [scripts](../scripts) | Build and maintenance scripts |
 | [deploy](../deploy) | Reverse proxy config, redeploy script, Windows autostart |
 | `data/` | Created at runtime: the SQLite database and every stored file |
@@ -61,6 +62,11 @@ The desktop server app can start and stop both Node processes for you:
 [desktop-server/src-tauri/src/server.rs](../desktop-server/src-tauri/src/server.rs)
 runs them as subprocesses and passes the settings from `.env` through the
 environment. The server itself needed no changes to support that.
+
+The Android host runs the same API and admin in a foreground service. Its
+APK packages compiled JavaScript, the web build, and the Android-native
+runtime and media libraries. See the [compatibility guide](COMPATIBILITY.md)
+for the client/server matrix and how to verify it.
 
 ---
 

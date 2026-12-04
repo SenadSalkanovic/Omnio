@@ -405,8 +405,10 @@
           <button id="driveGridView" aria-pressed="true" data-i18n="grid_view">Grid</button
           ><button id="driveListView" aria-pressed="false" data-i18n="list_view">List</button>
         </div>
-        <div id="drivePath" class="drivePath"></div>
-        <div id="driveSelectionBar" class="driveSelectionBar hidden" role="group"></div>
+        <div class="driveContext">
+          <div id="drivePath" class="drivePath"></div>
+          <div id="driveSelectionBar" class="driveSelectionBar hidden" role="group"></div>
+        </div>
         <div id="driveList" class="driveList"></div>
         <div id="driveEmpty" class="emptyState hidden" data-i18n="no_files">No files in this folder.</div>
       </section>
@@ -687,8 +689,15 @@
       </button>
       <img id="viewerImage" alt="" draggable="false" />
       <iframe id="viewerFrame" title="Preview"></iframe>
-      <video id="viewerVideo" controls></video>
+      <video id="viewerVideo" controls playsinline></video>
+      <div id="viewerSubtitles" hidden>
+        <label><span data-i18n="subtitles">Subtitles</span> <select id="viewerSubtitleChoice"></select></label>
+        <button id="viewerAddSubtitle" type="button" data-i18n="subtitles_add">Add file</button>
+        <input id="viewerSubtitleFile" type="file" accept=".srt,.vtt" hidden>
+        <span id="viewerSubtitleStatus" role="status"></span>
+      </div>
       <pre id="viewerText"></pre>
+      <button id="viewerVideoRetry" type="button" data-i18n="video_retry" hidden>Retry preview</button>
       <aside id="viewerInfo" hidden>
         <strong id="viewerInfoName"></strong>
         <p id="viewerInfoDetails"></p>

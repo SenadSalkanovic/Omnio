@@ -18,11 +18,12 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { Tokenizer } from "@huggingface/tokenizers";
-import * as ort from "onnxruntime-node";
+import type * as ort from "onnxruntime-node";
 import sharp, { type Sharp } from "sharp";
 import { modelsRoot } from "./config.js";
 
 export const EMBEDDING_DIMS = 512;
+export const loadOnnx = () => import("onnxruntime-node");
 const CLIP_INPUT_SIZE = 224;
 // From the model's own preprocessor_config.json. Wrong constants here do not
 // crash, they just quietly make every score meaningless — hence no magic
@@ -66,12 +67,12 @@ let tokenizer: Tokenizer | null = null;
 let denseWeight: Float32Array | null = null;
 
 function vision() {
-  visionSession ||= ort.InferenceSession.create(modelFiles.vision, sessionOptions);
+  visionSession ||= loadOnnx().then(({ InferenceSession }) => InferenceSession.create(modelFiles.vision, sessionOptions));
   return visionSession;
 }
 
 function text() {
-  textSession ||= ort.InferenceSession.create(modelFiles.text, sessionOptions);
+  textSession ||= loadOnnx().then(({ InferenceSession }) => InferenceSession.create(modelFiles.text, sessionOptions));
   return textSession;
 }
 
@@ -227,9 +228,10 @@ async function clipPixels(image: Sharp) {
 /** 512-d unit vector for one image. `image` is consumed. */
 export async function embedImage(image: Sharp) {
   const session = await vision();
+  const { Tensor } = await loadOnnx();
   const pixels = await clipPixels(image);
   const output = await session.run({
-    pixel_values: new ort.Tensor("float32", pixels, [1, 3, CLIP_INPUT_SIZE, CLIP_INPUT_SIZE]),
+    pixel_values: new Tensor("float32", pixels, [1, 3, CLIP_INPUT_SIZE, CLIP_INPUT_SIZE]),
   });
   return normalize(Float32Array.from(output.image_embeds.data as Float32Array));
 }
@@ -237,6 +239,7 @@ export async function embedImage(image: Sharp) {
 /** 512-d unit vector for a search phrase, in any of the model's 50+ languages. */
 export async function embedText(phrase: string) {
   const session = await text();
+  const { Tensor } = await loadOnnx();
   if (!tokenizer) {
     const [tokenizerJson, tokenizerConfig] = await Promise.all([
       fsp.readFile(modelFiles.tokenizer, "utf8"),
@@ -251,8 +254,8 @@ export async function embedText(phrase: string) {
   const encoded = tokenizer.encode(phrase);
   const tokens = encoded.ids.length;
   const output = await session.run({
-    input_ids: new ort.Tensor("int64", BigInt64Array.from(encoded.ids, BigInt), [1, tokens]),
-    attention_mask: new ort.Tensor("int64", BigInt64Array.from(encoded.attention_mask, BigInt), [1, tokens]),
+    input_ids: new Tensor("int64", BigInt64Array.from(encoded.ids, BigInt), [1, tokens]),
+    attention_mask: new Tensor("int64", BigInt64Array.from(encoded.attention_mask, BigInt), [1, tokens]),
   });
 
   const hidden = output.last_hidden_state;

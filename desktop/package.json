@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
-  "description": "OblakNest desktop client: the web UI in a native window plus watched-folder auto-upload.",
+  "description": "Omnio desktop client: the web UI in a native window plus watched-folder auto-upload.",
   "scripts": {
     "ui": "node build-ui.mjs",
     "dev": "tauri dev",

@@ -142,9 +142,13 @@ try {
   await driveBar.getByRole('button',{name:'Clear',exact:true}).click();
   assert.equal(await driveBar.isVisible(),false);
   await page.locator('#driveGridView').click();
-  await page.locator('.driveRow.folder .driveOpen').click();
+  const folderButton=page.locator('.driveRow.folder .driveOpen');
+  const folderTop=(await folderButton.boundingBox()).y;
+  await folderButton.click();
+  assert.equal((await folderButton.boundingBox()).y,folderTop,'showing Drive actions must keep the clicked item in place');
   assert.equal(await driveBar.getByRole('button',{name:'Download',exact:true}).count(),0,'folder selection must not offer file-only actions');
-  await page.locator('.driveRow.folder .driveOpen').press('Enter');
+  await driveBar.getByRole('button',{name:'Clear',exact:true}).click();
+  await folderButton.dblclick();
   await page.locator('#driveEmpty').waitFor({state:'visible'});
   assert.equal(await driveBar.isVisible(),false,'folder navigation clears selection');
   await page.locator('#driveRootButton').click();
