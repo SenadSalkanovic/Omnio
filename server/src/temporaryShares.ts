@@ -1,3 +1,7 @@
+import { payloadFromHandle } from "./fileCipher.js";
+import { payloadChecksum, writePayload } from "./payloadWrites.js";
+import { libraryKey, LibraryLockedError } from "./libraryKeys.js";
+import { assertLibraryWritable, EncryptionMigrationError } from "./libraryMigration.js";
 import { Router } from "express";
 import fsp from "node:fs/promises";
 import fs from "node:fs";
@@ -18,6 +22,7 @@ import {
   removeShareCopies,
   retireShare,
   shareIdForToken,
+  shareFileKey,
   shareIdPattern,
   shareLifetimeMs,
   type ShareManifest,
@@ -174,27 +179,50 @@ async function prepare(row: ShareRow, selection: Selection[], password: string, 
     if (disk.bavail * disk.bsize < reserved + 64n * 1024n * 1024n) throw new Error("Not enough free disk space.");
     await fsp.mkdir(directory, { mode: 0o2750 });
     const passwordHash = await bcrypt.hash(password, 12);
+    const owner = getUserById(row.ownerUserId)!;
+    const sourceKey = libraryKey(owner);
+    const shareKey = sourceKey && (await shareFileKey(password, row.id));
     const items: ShareManifest["items"] = [];
     for (const ref of selection) {
       check();
-      const owner = getUserById(row.ownerUserId)!;
       const item = ref.kind === "media" ? getMediaForUser(ref.id, owner.id) : getDriveForUser(ref.id, owner.id);
       if (!item || ("isFolder" in item && item.isFolder)) throw new Error("Selected file is no longer available.");
       const roots = storageRootsForUser(owner);
       const source = await openRegularFile(ref.kind === "media" ? roots.originals : roots.drive, item.storagePath);
       const id = crypto.randomUUID();
       const destination = path.join(directory, `${id}.bin`);
-      try {
-        if ((await source.stat()).size !== item.sizeBytes) throw new Error("Source file size mismatch.");
-        await pipeline(source.createReadStream(), fs.createWriteStream(destination, { flags: "wx", mode: 0o640 }), {
-          signal: job.controller.signal,
-        });
-      } finally {
-        await source.close().catch(() => undefined);
+      if (shareKey) {
+        const payload = await payloadFromHandle(source, sourceKey);
+        try {
+          if (payload.size !== item.sizeBytes) throw new Error("Source file size mismatch.");
+          await writePayload(
+            destination,
+            (async function* () {
+              for await (const bytes of payload.bytes()) {
+                job.controller.signal.throwIfAborted();
+                yield bytes;
+              }
+            })(),
+            shareKey,
+          );
+          await fsp.chmod(destination, 0o640);
+        } finally {
+          await payload.close();
+        }
+      } else {
+        try {
+          if ((await source.stat()).size !== item.sizeBytes) throw new Error("Source file size mismatch.");
+          await pipeline(source.createReadStream(), fs.createWriteStream(destination, { flags: "wx", mode: 0o640 }), {
+            signal: job.controller.signal,
+          });
+        } finally {
+          await source.close().catch(() => undefined);
+        }
       }
       if (
-        (await fsp.stat(destination)).size !== item.sizeBytes ||
-        (await hashFile(destination, job.controller.signal)) !== item.checksum
+        (shareKey
+          ? await payloadChecksum(destination, shareKey)
+          : await hashFile(destination, job.controller.signal)) !== item.checksum
       )
         throw new Error("File checksum mismatch.");
       items.push({
@@ -213,7 +241,14 @@ async function prepare(row: ShareRow, selection: Selection[], password: string, 
         throw new Error("Selected file is no longer available.");
     }
     const expiresAt = Date.now() + shareLifetimeMs;
-    const manifest: ShareManifest = { version: 1, id: row.id, expiresAt, passwordHash, items };
+    const manifest: ShareManifest = {
+      version: 1,
+      id: row.id,
+      expiresAt,
+      passwordHash,
+      items,
+      ...(shareKey ? { encrypted: true } : {}),
+    };
     await fsp.writeFile(path.join(directory, "manifest.json"), JSON.stringify(manifest), { flag: "wx", mode: 0o640 });
     check();
     run("UPDATE temporary_shares SET state = 'ready', expiresAt = ? WHERE id = ?", [expiresAt, row.id]);
@@ -287,6 +322,8 @@ export function createTemporaryShareRouter() {
     const owner = req.user!;
     if (preparing.size >= 2 || [...preparing.values()].some((job) => job.owner === owner.id))
       return res.status(429).json({ error: "Another share is being prepared. Try again later." });
+    assertLibraryWritable(owner.id);
+    libraryKey(owner);
     let release: () => void;
     try {
       release = beginStorageWrite();
@@ -341,6 +378,8 @@ export function createTemporaryShareRouter() {
     return res.json({ ok: true });
   });
   router.use((error: unknown, _req: unknown, res: import("express").Response, _next: unknown) => {
+    if (error instanceof EncryptionMigrationError) return res.status(409).json({ error: error.message });
+    if (error instanceof LibraryLockedError) return res.status(503).json({ error: error.message });
     console.error("Temporary share operation failed.");
     return res.status(500).json({ error: "Temporary share operation failed. Retry later." });
   });

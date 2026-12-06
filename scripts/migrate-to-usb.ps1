@@ -44,7 +44,15 @@ Write-Host "==> copying .env"
 Copy-Item "$src\.env" "$Dest\.env" -Force
 
 Write-Host "==> verifying the copy on the disk"
-node "$PSScriptRoot\verify-data.js" "$Dest\data"
+$originalRecoveryKeyPath = $env:FILE_ENCRYPTION_KEY_FILE
+try {
+    if (-not $originalRecoveryKeyPath -and (Test-Path "$src\data.omnio-file-key")) {
+        $env:FILE_ENCRYPTION_KEY_FILE = "$src\data.omnio-file-key"
+    }
+    node "$PSScriptRoot\verify-data.js" "$Dest\data"
+} finally {
+    $env:FILE_ENCRYPTION_KEY_FILE = $originalRecoveryKeyPath
+}
 if ($LASTEXITCODE -ne 0) { throw "The copy is incomplete - do NOT unplug the disk, read the output above." }
 
 @'
@@ -65,7 +73,8 @@ On the new machine:
 4) Install FFmpeg with the new machine's package manager.
    npm ci            # better-sqlite3 / sharp build for this platform
    npm run build:web
-5) node scripts/verify-data.js       # must print "all OK"
+5) If you use Secure file encryption, restore the original recovery key from
+   its separate backup. Then run node scripts/verify-data.js (must say "all OK").
 6) Point the DNS record at the new machine, open ports 80 and 443
 7) Caddy: copy deploy/Caddyfile and put your domain in it. Do NOT copy the
    certificates - Caddy issues fresh ones once the domain resolves here.

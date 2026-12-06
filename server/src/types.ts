@@ -16,6 +16,9 @@ export type DbUser = {
   mustChangePassword: number;
   quotaBytes: number;
   storageRoot: string | null;
+  fileEncryption?: import("./libraryKeys.js").EncryptionMode;
+  fileKeyInput?: string | null;
+  fileGeneration?: string | null;
   tokenVersion: number;
   createdAt: string;
 };

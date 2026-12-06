@@ -1,3 +1,4 @@
+import { ensurePayloadDirectory, syncDirectory } from "./payloadWrites.js";
 import { existsSync } from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -13,7 +14,7 @@ export function driveVideoPreviewStatus(output: string) {
   return failures.has(output) ? "failed" : "idle";
 }
 
-export function prepareDriveVideoPreview(source: string, output: string) {
+export function prepareDriveVideoPreview(source: string, output: string, key?: Buffer) {
   const status = driveVideoPreviewStatus(output);
   if (status === "ready" || status === "preparing") return status;
   if (jobs.size >= 8) return "busy";
@@ -25,19 +26,24 @@ export function prepareDriveVideoPreview(source: string, output: string) {
   const partial = `${output}.partial.mp4`;
   void withDerivativeSlot(async () => {
     if (job.signal.aborted) return;
-    await fsp.mkdir(path.dirname(output), { recursive: true });
-    if (!await ffmpegPreview(source, partial, job.signal)) throw new Error("Could not prepare video.");
-    if (!job.signal.aborted) await fsp.rename(partial, output);
-  }).catch(() => {
+    await ensurePayloadDirectory(path.dirname(output));
+    if (!(await ffmpegPreview(source, partial, job.signal, key))) throw new Error("Could not prepare video.");
     if (!job.signal.aborted) {
-      failures.set(output, setTimeout(() => failures.delete(output), 60000).unref());
+      await fsp.rename(partial, output);
+      await syncDirectory(path.dirname(output));
     }
-  }).finally(async () => {
-    await fsp.unlink(partial).catch(() => undefined);
-    if (job.signal.aborted) await fsp.unlink(output).catch(() => undefined);
-    jobs.delete(output);
-    release();
-  });
+  })
+    .catch(() => {
+      if (!job.signal.aborted) {
+        failures.set(output, setTimeout(() => failures.delete(output), 60000).unref());
+      }
+    })
+    .finally(async () => {
+      await fsp.unlink(partial).catch(() => undefined);
+      if (job.signal.aborted) await fsp.unlink(output).catch(() => undefined);
+      jobs.delete(output);
+      release();
+    });
   return "preparing";
 }
 

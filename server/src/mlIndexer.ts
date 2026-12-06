@@ -1,3 +1,6 @@
+import { waitForStorageWrite } from "./storageWrites.js";
+import { keyFingerprint, LibraryLockedError, libraryKey, readRecoveryKey } from "./libraryKeys.js";
+import { mediaImage } from "./mediaInput.js";
 // The background job that makes photos searchable.
 //
 // It claims work by absence: anything in media_items without a row in
@@ -155,7 +158,8 @@ async function indexItem(item: Pending) {
       ? path.join(roots.thumbs, item.thumbnailPath)
       : path.join(roots.originals, item.storagePath);
 
-  const decoded = await workingImage(source).catch(() => null);
+  const input = await mediaImage({ file: source, key: libraryKey(user) });
+  const decoded = await workingImage(input).catch(() => null);
   if (!decoded) {
     // Most camera RAW, and anything truncated past saving. A zero vector never
     // matches anything and marks the item done, so the loop does not come back
@@ -172,7 +176,7 @@ async function indexItem(item: Pending) {
   // always a WebP we generated, so it is never a screenshot.
   let screenshot = false;
   if (item.mediaType === "photo") {
-    const metadata = await sharp(source, { failOn: "none" })
+    const metadata = await sharp(input, { failOn: "none" })
       .metadata()
       .catch(() => null);
     screenshot = isScreenshot({
@@ -220,13 +224,20 @@ function nextBatch() {
   // A video whose poster has not been produced yet is skipped rather than
   // marked done — without that condition it would come straight back on the
   // next query and spin the loop.
+  let fingerprint: string | null = null;
+  try {
+    fingerprint = keyFingerprint(readRecoveryKey());
+  } catch (error) {
+    if (!(error instanceof LibraryLockedError)) throw error;
+  }
   return all<Pending>(
     `SELECT m.id, m.userId, m.mediaType, m.originalName, m.storagePath, m.thumbnailPath
-       FROM media_items m
-      WHERE NOT EXISTS (SELECT 1 FROM media_embeddings e WHERE e.mediaId = m.id)
+       FROM media_items m JOIN users u ON u.id = m.userId
+      WHERE (u.fileEncryption != 'secure' OR u.fileKeyInput = ?)
+        AND NOT EXISTS (SELECT 1 FROM media_embeddings e WHERE e.mediaId = m.id)
         AND (m.mediaType = 'photo' OR m.thumbnailPath != '')
       LIMIT ?`,
-    [BATCH_SIZE],
+    [fingerprint, BATCH_SIZE],
   );
 }
 
@@ -238,16 +249,24 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 export async function indexOnce() {
   const batch = nextBatch();
+  let indexed = 0;
   for (const item of batch) {
     // One bad file must never stop the loop — the whole library behind it would
     // stay unsearchable.
-    await indexItem(item).catch((error) => {
+    const release = await waitForStorageWrite();
+    try {
+      await indexItem(item);
+    } catch (error) {
+      if (error instanceof LibraryLockedError) continue;
       console.error(`Content search: could not index ${item.id}:`, error instanceof Error ? error.message : error);
       storeEmbedding(item, new Float32Array(EMBEDDING_DIMS), false);
-    });
+    } finally {
+      release();
+    }
+    indexed++;
     await sleep(BREATHE_MS);
   }
-  return batch.length;
+  return indexed;
 }
 
 /** How many media items are still waiting to be indexed. */

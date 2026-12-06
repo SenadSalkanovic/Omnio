@@ -27,14 +27,16 @@ checks disk capacity and copies originals into a private staging area. At most
 500 files per share, two preparations globally and one per owner are allowed.
 Checksums and sizes are verified before atomic publication. The 24-hour clock
 starts after copying. A crashed preparation is failed and removed at startup.
-Shared copies count against the owner's quota until actually removed.
+Shared copies count against the owner's quota until actually removed. For an
+encrypted library, published copies use a separate key derived from the share
+password. The reader receives no library key.
 
 The reader is a separate system user in a minimal read-only chroot, with a
 read-only mount of **published copies only**. It receives a Unix socket from
 systemd and has no host network, application environment, database or originals.
 Its bundle must not import the main app's config/auth/database/repository modules;
-the build checks that boundary. One reader can read all currently published
-copies; a reader compromise can expose those copies, not the original library.
+the build checks that boundary. A reader compromise can expose published plaintext copies and encrypted shares
+that visitors unlock. The reader has no access to the original library.
 Both isolated services set `OPENSSL_CONF=/dev/null` to use Node's built-in
 cryptographic defaults. A Conda Node binary may otherwise try to read its
 compiled OpenSSL configuration path under the host home directory, which the

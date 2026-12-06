@@ -1,3 +1,6 @@
+import { cancelFileMigration, migrationStatus, startFileMigration } from "../libraryMigration.js";
+import { encryptionSettings, isEncryptionMode, LibraryLockedError, libraryKey } from "../libraryKeys.js";
+import { checkedRecoveryKey, setupRecoveryKey } from "../recoveryKeySetup.js";
 import { revokeUserTemporaryShares } from "../temporaryShares.js";
 import { StorageBusyError, storageWrite, beginStorageMigration } from "../storageWrites.js";
 import { deleteDriveUploadSession } from "../uploadLimiter.js";
@@ -15,7 +18,7 @@ import {
   signAdminToken,
   timingSafeEqualStrings,
 } from "../auth.js";
-import { all, run } from "../db.js";
+import { all, durableTransaction, run } from "../db.js";
 import {
   clearAppUpdate,
   clearSecurityEvents,
@@ -171,9 +174,65 @@ export function createAdminRouter(apkUpload: { single(fieldName: string): Reques
     return res.json({ ok: true });
   });
 
+  router.get("/file-encryption/key", localOnly, requireAdmin, (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      checkedRecoveryKey();
+      return res.json({ installed: true });
+    } catch (error) {
+      if (error instanceof LibraryLockedError) return res.json({ installed: false });
+      throw error;
+    }
+  });
+
+  router.post("/file-encryption/key", localOnly, requireAdmin, async (req, res) => {
+    try {
+      await setupRecoveryKey(req.body?.key);
+    } catch (error) {
+      if (error instanceof StorageBusyError) return res.status(409).json({ error: error.message });
+      throw error;
+    }
+    return res.status(201).json({ installed: true });
+  });
+
+  router.get("/file-encryption/key/export", localOnly, requireAdmin, (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.attachment("omnio-file-recovery-key.txt");
+    return res.send(checkedRecoveryKey().toString("hex") + "\n");
+  });
+
+  router.post("/users/:id/file-encryption", localOnly, requireAdmin, (req, res) => {
+    const user = getUserById(String(req.params.id));
+    if (!user) return res.sendStatus(404);
+    const mode = req.body?.mode;
+    if (!isEncryptionMode(mode)) return res.status(400).json({ error: "Select a valid encryption mode." });
+    if (mode === "secure" && req.body?.recoverySaved !== true)
+      return res.status(400).json({ error: "Keep an offline copy of the recovery key first." });
+    try {
+      if (mode === "secure") checkedRecoveryKey();
+      const started = startFileMigration(user, mode, req.body?.backupVerified === true);
+      return res.status(started ? 202 : 200).json({ migration: migrationStatus(user.id) });
+    } catch (error) {
+      if (error instanceof StorageBusyError) return res.status(409).json({ error: error.message });
+      throw error;
+    }
+  });
+
+  router.delete("/users/:id/file-encryption", localOnly, requireAdmin, async (req, res) => {
+    const user = getUserById(String(req.params.id));
+    if (!user) return res.sendStatus(404);
+    try {
+      await cancelFileMigration(user);
+      return res.json({ ok: true });
+    } catch (error) {
+      if (error instanceof StorageBusyError) return res.status(409).json({ error: error.message });
+      throw error;
+    }
+  });
+
   router.get("/users", localOnly, requireAdmin, (_req, res) => {
     const users = all<DbUser>("SELECT * FROM users ORDER BY createdAt DESC");
-    return res.json({ users: users.map(publicUser) });
+    return res.json({ users: users.map(adminUser) });
   });
 
   router.get("/devices", localOnly, requireAdmin, (_req, res) => {
@@ -250,15 +309,35 @@ export function createAdminRouter(apkUpload: { single(fieldName: string): Reques
       return res.status(409).json({ error: "Username already exists." });
     }
 
+    const mode = req.body?.fileEncryption ?? "none";
+    if (!isEncryptionMode(mode)) return res.status(400).json({ error: "Select a valid encryption mode." });
+    if (mode === "secure" && req.body?.recoverySaved !== true)
+      return res.status(400).json({ error: "Keep an offline copy of the recovery key first." });
     const id = uuid();
+    if (mode === "secure") checkedRecoveryKey();
+    const settings = encryptionSettings({ username }, mode);
     if (storageRoot) {
       await ensureUserStorageDirectories(storageRoot);
     }
-    run(
-      "INSERT INTO users (id, username, passwordHash, mustChangePassword, quotaBytes, storageRoot, createdAt) VALUES (?, ?, ?, 1, ?, ?, ?)",
-      [id, username, await bcrypt.hash(password, 12), Math.floor(quotaBytes), storageRoot, new Date().toISOString()],
+    const passwordHash = await bcrypt.hash(password, 12);
+    durableTransaction(() =>
+      run(
+        `INSERT INTO users (id, username, passwordHash, mustChangePassword, quotaBytes, storageRoot, createdAt,
+        fileEncryption, fileKeyInput, fileGeneration) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          username,
+          passwordHash,
+          Math.floor(quotaBytes),
+          storageRoot,
+          new Date().toISOString(),
+          settings.fileEncryption,
+          settings.fileKeyInput,
+          mode === "none" ? null : uuid(),
+        ],
+      ),
     );
-    return res.status(201).json({ user: publicUser(getUserById(id)!) });
+    return res.status(201).json({ user: adminUser(getUserById(id)!) });
   });
 
   router.patch("/users/:id", localOnly, requireAdmin, async (req, res) => {
@@ -296,6 +375,14 @@ export function createAdminRouter(apkUpload: { single(fieldName: string): Reques
       }
       const storageRoot = parsedStorageRoot.storageRoot;
       if ((storageRoot || "") !== (user.storageRoot || "")) {
+        if (migrationStatus(user.id))
+          return res.status(409).json({ error: "Finish the file encryption migration first." });
+        libraryKey(user);
+        if (
+          user.fileEncryption !== "none" &&
+          all("SELECT id FROM drive_upload_sessions WHERE userId = ?", [user.id]).length
+        )
+          return res.status(409).json({ error: "Finish or cancel Drive uploads first." });
         const currentUser = getUserById(user.id)!;
         try {
           await moveUserStoredFiles(currentUser, { ...currentUser, storageRoot });
@@ -306,52 +393,60 @@ export function createAdminRouter(apkUpload: { single(fieldName: string): Reques
       }
     }
 
-    return res.json({ user: publicUser(getUserById(user.id)!) });
+    return res.json({ user: adminUser(getUserById(user.id)!) });
   });
 
-  router.delete("/users/:id", localOnly, requireAdmin, storageWrite(async (req, res) => {
-    const id = String(req.params.id);
-    const user = getUserById(id);
-    if (!user) {
-      return res.status(404).json({ error: "User not found." });
-    }
-    await revokeUserTemporaryShares(user.id);
-    const media = all<MediaRow>("SELECT * FROM media_items WHERE userId = ?", [user.id]);
-    const drive = all<DriveRow>("SELECT * FROM drive_items WHERE userId = ?", [user.id]);
-    const albums = all<AlbumRow>("SELECT * FROM albums WHERE ownerUserId = ?", [user.id]);
-    const roots = storageRootsForUser(user);
-    for (const session of all<DriveUploadRow>("SELECT * FROM drive_upload_sessions WHERE userId = ?", [user.id])) {
-      await deleteDriveUploadSession(session, user);
-    }
-    await Promise.all(
-      media
-        .flatMap((item) => [
-          unlinkStoredFile(roots.originals, item.storagePath),
-          unlinkStoredFile(roots.thumbs, item.thumbnailPath),
-          unlinkStoredFile(roots.thumbs, item.previewPath),
-        ])
-        .concat(
-          drive
-            .filter((item) => !Boolean(item.isFolder))
-            .flatMap((item) => [
-              unlinkStoredFile(roots.drive, item.storagePath),
-              unlinkStoredFile(roots.thumbs, driveVideoPreviewPath(item)),
-              unlinkStoredFile(roots.thumbs, `${driveVideoPreviewPath(item)}.partial.mp4`),
-            ]),
+  router.delete(
+    "/users/:id",
+    localOnly,
+    requireAdmin,
+    storageWrite(async (req, res) => {
+      const id = String(req.params.id);
+      const user = getUserById(id);
+      if (!user) {
+        return res.status(404).json({ error: "User not found." });
+      }
+      if (migrationStatus(user.id))
+        return res.status(409).json({ error: "Finish the file encryption migration first." });
+      libraryKey(user);
+      await revokeUserTemporaryShares(user.id);
+      const media = all<MediaRow>("SELECT * FROM media_items WHERE userId = ?", [user.id]);
+      const drive = all<DriveRow>("SELECT * FROM drive_items WHERE userId = ?", [user.id]);
+      const albums = all<AlbumRow>("SELECT * FROM albums WHERE ownerUserId = ?", [user.id]);
+      const roots = storageRootsForUser(user);
+      for (const session of all<DriveUploadRow>("SELECT * FROM drive_upload_sessions WHERE userId = ?", [user.id])) {
+        await deleteDriveUploadSession(session, user);
+      }
+      await Promise.all(
+        media
+          .flatMap((item) => [
+            unlinkStoredFile(roots.originals, item.storagePath),
+            unlinkStoredFile(roots.thumbs, item.thumbnailPath),
+            unlinkStoredFile(roots.thumbs, item.previewPath),
+          ])
+          .concat(
+            drive
+              .filter((item) => !Boolean(item.isFolder))
+              .flatMap((item) => [
+                unlinkStoredFile(roots.drive, item.storagePath),
+                unlinkStoredFile(roots.thumbs, driveVideoPreviewPath(item)),
+                unlinkStoredFile(roots.thumbs, `${driveVideoPreviewPath(item)}.partial.mp4`),
+              ]),
+          ),
+      );
+      // Remove each owned album's storage tree wholesale.
+      await Promise.all(
+        albums.map((album) =>
+          fsp.rm(albumRootsForOwner(user, album.id).base, { recursive: true, force: true }).catch(() => undefined),
         ),
-    );
-    // Remove each owned album's storage tree wholesale.
-    await Promise.all(
-      albums.map((album) =>
-        fsp.rm(albumRootsForOwner(user, album.id).base, { recursive: true, force: true }).catch(() => undefined),
-      ),
-    );
-    // FK ON DELETE CASCADE drops albums, contributors, album_items with the user.
-    run("DELETE FROM drive_items WHERE userId = ?", [user.id]);
-    run("DELETE FROM media_items WHERE userId = ?", [user.id]);
-    run("DELETE FROM users WHERE id = ?", [user.id]);
-    return res.json({ ok: true });
-  }, beginStorageMigration));
+      );
+      // FK ON DELETE CASCADE drops albums, contributors, album_items with the user.
+      run("DELETE FROM drive_items WHERE userId = ?", [user.id]);
+      run("DELETE FROM media_items WHERE userId = ?", [user.id]);
+      run("DELETE FROM users WHERE id = ?", [user.id]);
+      return res.json({ ok: true });
+    }, beginStorageMigration),
+  );
 
   return router;
 }
@@ -407,4 +502,20 @@ async function readFirstBytes(filePath: string, count: number) {
   } finally {
     await handle.close();
   }
+}
+
+function adminUser(user: DbUser) {
+  let locked = false;
+  try {
+    libraryKey(user);
+  } catch (error) {
+    if (!(error instanceof LibraryLockedError)) throw error;
+    locked = true;
+  }
+  return {
+    ...publicUser(user),
+    fileEncryption: user.fileEncryption || "none",
+    encryptionLocked: locked,
+    migration: migrationStatus(user.id),
+  };
 }

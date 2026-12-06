@@ -1,5 +1,9 @@
+import { durableTransaction } from "./db.js";
+import { payloadBytes } from "./fileCipher.js";
+import { ensurePayloadDirectory, writePayload } from "./payloadWrites.js";
+import { mediaImage, withMediaInput } from "./mediaInput.js";
 import { beginStorageWrite } from "./storageWrites.js";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -156,25 +160,75 @@ export async function withDerivativeSlot<T>(work: () => Promise<T>): Promise<T> 
 // Extract a poster frame with ffmpeg (videos, plus formats sharp can't read
 // that ffmpeg can, e.g. HEIC). Tries 1s in first so video thumbs aren't a
 // black frame, then falls back to the first frame for very short clips.
-async function ffmpegThumbnail(inputPath: string, outputPath: string) {
+const seekableFormats =
+  "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,avi,mpeg,mpegts,asf,flv,ogg,image2,png_pipe,jpeg_pipe,webp_pipe,tiff_pipe,bmp_pipe";
+const driveFormats = "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2";
+
+async function runDerivative(
+  command: string,
+  args: string[],
+  output: string,
+  timeout: number,
+  signal?: AbortSignal,
+  key?: Buffer,
+) {
+  if (!key) {
+    await execFileAsync(command, [...args, output], { timeout, signal, windowsHide: true });
+    return;
+  }
+  const child = spawn(command, [...args, "pipe:1"], {
+    timeout,
+    signal,
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  const result = new Promise<void>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (code) => (code === 0 ? resolve() : reject(new Error("FFmpeg conversion failed."))));
+  });
+  // An early process error must also be handled while consuming stdout.
+  void result.catch(() => undefined);
+  try {
+    await writePayload(
+      output,
+      (async function* () {
+        yield* child.stdout;
+        await result;
+      })(),
+      key,
+    );
+  } finally {
+    if (child.exitCode === null) child.kill();
+    await result.catch(() => undefined);
+  }
+}
+
+async function ffmpegThumbnail(inputPath: string, outputPath: string, key?: Buffer) {
   const status = await getFfmpegStatus();
   if (!status.available) return false;
   for (const seek of [["-ss", "1"], []]) {
     try {
-      await execFileAsync(
-        status.command,
-        [
-          ...seek,
-          "-y",
-          "-i",
-          inputPath,
-          "-frames:v",
-          "1",
-          "-vf",
-          `scale=${thumbnailMaxSide}:${thumbnailMaxSide}:force_original_aspect_ratio=decrease`,
+      await withMediaInput({ file: inputPath, key }, (source, protocols) =>
+        runDerivative(
+          status.command,
+          [
+            "-nostdin",
+            ...seek,
+            "-y",
+            ...(key ? ["-protocol_whitelist", protocols, "-format_whitelist", seekableFormats] : []),
+            "-i",
+            source,
+            "-frames:v",
+            "1",
+            "-vf",
+            `scale=${thumbnailMaxSide}:${thumbnailMaxSide}:force_original_aspect_ratio=decrease`,
+            ...(key ? ["-f", "webp"] : []),
+          ],
           outputPath,
-        ],
-        { timeout: 60000, windowsHide: true },
+          60_000,
+          undefined,
+          key,
+        ),
       );
       return true;
     } catch {
@@ -186,43 +240,50 @@ async function ffmpegThumbnail(inputPath: string, outputPath: string) {
 
 // 720p H.264/AAC playback proxy with faststart so streaming starts before the
 // whole file arrives. Originals stay untouched for downloads.
-export async function ffmpegPreview(inputPath: string, outputPath: string, driveSignal?: AbortSignal) {
+export async function ffmpegPreview(inputPath: string, outputPath: string, driveSignal?: AbortSignal, key?: Buffer) {
   const status = await getFfmpegStatus();
   if (!status.available || !status.previewAvailable) return false;
   try {
-    await execFileAsync(
-      status.command,
-      [
-        "-nostdin",
-        "-loglevel",
-        "error",
-        "-y",
-        ...(driveSignal ? ["-protocol_whitelist", "file", "-format_whitelist", "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2"] : []),
-        "-i",
-        inputPath,
-        "-map",
-        "0:V:0",
-        "-map",
-        "0:a:0?",
-        "-vf",
-        `scale=-2:max(2\\,min(${previewMaxHeight}\\,trunc(ih/2)*2))`,
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "28",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-movflags",
-        "+faststart",
+    await withMediaInput({ file: inputPath, key }, (source, protocols) =>
+      runDerivative(
+        status.command,
+        [
+          "-nostdin",
+          "-loglevel",
+          "error",
+          "-y",
+          ...(driveSignal || key
+            ? ["-protocol_whitelist", protocols, "-format_whitelist", driveSignal ? driveFormats : seekableFormats]
+            : []),
+          "-i",
+          source,
+          "-map",
+          "0:V:0",
+          "-map",
+          "0:a:0?",
+          "-vf",
+          `scale=-2:max(2\\,min(${previewMaxHeight}\\,trunc(ih/2)*2))`,
+          "-c:v",
+          "libx264",
+          "-pix_fmt",
+          "yuv420p",
+          "-preset",
+          "veryfast",
+          "-crf",
+          "28",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          "-movflags",
+          key ? "+frag_keyframe+empty_moov+default_base_moof" : "+faststart",
+          ...(key ? ["-f", "mp4"] : []),
+        ],
         outputPath,
-      ],
-      { signal: driveSignal, timeout: (driveSignal ? 120 : 15) * 60 * 1000, windowsHide: true },
+        (driveSignal ? 120 : 15) * 60 * 1000,
+        driveSignal,
+        key,
+      ),
     );
     return true;
   } catch {
@@ -243,16 +304,22 @@ export type DerivedMedia = {
  */
 export async function videoDerivatives(opts: {
   originalPath: string;
+  key?: Buffer;
   thumbsRoot: string;
   subdir: string;
   id: string;
 }): Promise<DerivedMedia> {
   const relativeThumb = normalizeStoragePath(path.join(opts.subdir, `${opts.id}.webp`));
   const relativePreview = normalizeStoragePath(path.join(opts.subdir, `${opts.id}.mp4`));
-  await fsp.mkdir(path.join(opts.thumbsRoot, opts.subdir), { recursive: true });
+  await ensurePayloadDirectory(path.join(opts.thumbsRoot, opts.subdir));
   return await withDerivativeSlot(async () => {
-    const thumbOk = await ffmpegThumbnail(opts.originalPath, path.join(opts.thumbsRoot, relativeThumb));
-    const previewOk = await ffmpegPreview(opts.originalPath, path.join(opts.thumbsRoot, relativePreview));
+    const thumbOk = await ffmpegThumbnail(opts.originalPath, path.join(opts.thumbsRoot, relativeThumb), opts.key);
+    const previewOk = await ffmpegPreview(
+      opts.originalPath,
+      path.join(opts.thumbsRoot, relativePreview),
+      undefined,
+      opts.key,
+    );
     return {
       relativeThumb: thumbOk ? relativeThumb : "",
       relativePreview: previewOk ? relativePreview : "",
@@ -286,6 +353,8 @@ export type IngestResult = {
  */
 export async function ingestUploadedMedia(opts: {
   tempPath: string;
+  tempKey?: Buffer;
+  key?: Buffer;
   originalName: string;
   mimeType: string;
   id: string;
@@ -300,12 +369,13 @@ export async function ingestUploadedMedia(opts: {
     return { error: "Only image and video files belong in the gallery. Use Drive for other files." };
   }
   const ext = extension || (mimeType.split("/")[1] || "").replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
-  await fsp.mkdir(path.join(opts.originalsRoot, opts.subdir), { recursive: true });
-  await fsp.mkdir(path.join(opts.thumbsRoot, opts.subdir), { recursive: true });
+  await ensurePayloadDirectory(path.join(opts.originalsRoot, opts.subdir));
+  await ensurePayloadDirectory(path.join(opts.thumbsRoot, opts.subdir));
 
   const relativeOriginal = normalizeStoragePath(path.join(opts.subdir, `${opts.id}.${ext}`));
   const originalPath = path.join(opts.originalsRoot, relativeOriginal);
-  await renameOrCopyFile(opts.tempPath, originalPath);
+  if (opts.tempKey || opts.key) await writePayload(originalPath, payloadBytes(opts.tempPath, opts.tempKey), opts.key);
+  else await renameOrCopyFile(opts.tempPath, originalPath);
 
   const thumbCandidate = normalizeStoragePath(path.join(opts.subdir, `${opts.id}.webp`));
   const thumbAbsolute = path.join(opts.thumbsRoot, thumbCandidate);
@@ -317,6 +387,7 @@ export async function ingestUploadedMedia(opts: {
       const release = beginStorageWrite();
       void videoDerivatives({
         originalPath,
+        key: opts.key,
         thumbsRoot: opts.thumbsRoot,
         subdir: opts.subdir,
         id: opts.id,
@@ -336,17 +407,18 @@ export async function ingestUploadedMedia(opts: {
     let height: number | null = null;
     let relativeThumb = "";
     try {
-      const image = sharp(originalPath).rotate();
+      const image = sharp(await mediaImage({ file: originalPath, key: opts.key })).rotate();
       const metadata = await image.metadata();
       width = metadata.width || null;
       height = metadata.height || null;
-      await image
+      const thumbnail = image
         .resize({ width: thumbnailMaxSide, height: thumbnailMaxSide, fit: "inside", withoutEnlargement: true })
-        .webp({ quality: thumbnailWebpQuality })
-        .toFile(thumbAbsolute);
+        .webp({ quality: thumbnailWebpQuality });
+      if (opts.key) await writePayload(thumbAbsolute, [await thumbnail.toBuffer()], opts.key);
+      else await thumbnail.toFile(thumbAbsolute);
       relativeThumb = thumbCandidate;
     } catch {
-      relativeThumb = (await ffmpegThumbnail(originalPath, thumbAbsolute)) ? thumbCandidate : "";
+      relativeThumb = (await ffmpegThumbnail(originalPath, thumbAbsolute, opts.key)) ? thumbCandidate : "";
     }
     return { ...base, relativeThumb, relativePreview: "", width, height };
   });
@@ -368,6 +440,8 @@ export type IngestWithDedupResult<TExisting> =
  */
 export async function ingestWithDedup<TExisting>(opts: {
   tempPath: string;
+  tempKey?: Buffer;
+  key?: Buffer;
   originalName: string;
   mimeType: string;
   id: string;
@@ -396,7 +470,7 @@ export async function ingestWithDedup<TExisting>(opts: {
   }
 
   try {
-    opts.insertRow(ingested);
+    durableTransaction(() => opts.insertRow(ingested));
   } catch (error) {
     await rollback();
     throw error;

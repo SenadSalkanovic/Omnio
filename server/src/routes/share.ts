@@ -1,3 +1,6 @@
+import { mediaUploadKey } from "../mediaUploadStorage.js";
+import { payloadChecksum } from "../payloadWrites.js";
+import { libraryKey } from "../libraryKeys.js";
 import { storageWrite } from "../storageWrites.js";
 import fsp from "node:fs/promises";
 import type { Request } from "express";
@@ -34,7 +37,6 @@ import {
 import { quotaPrecheck, usageBesidesThisUpload } from "../security.js";
 import {
   albumRootsForOwner,
-  hashFile,
   inlineContentType,
   safeDisplayName,
   safeFilename,
@@ -79,42 +81,45 @@ export function createShareRouter(upload: { single(fieldName: string): RequestHa
     });
   });
 
-  router.post("/join", storageWrite((req, res) => {
-    const shareToken = String(req.header("x-share-token") || "").trim();
-    const album = shareToken ? getAlbumByShareToken(shareToken) : null;
-    if (!album) {
-      return res.status(404).json({ error: "Album not found." });
-    }
-    if (Date.now() >= Date.parse(album.joinExpiresAt)) {
-      return res.status(403).json({ error: "This album is no longer accepting new people." });
-    }
-    if (albumIpBanned(album.id, cleanIp(req))) {
-      recordSecurityEvent("album-join-banned", req, "Join attempt from an address the owner rejected.");
-      return res.status(403).json({ error: "This album is no longer accepting new people." });
-    }
-    if (!consumeJoinSlot(req)) {
-      recordSecurityEvent("album-join-flood", req, "Too many album join requests from one address.");
-      return res.status(429).json({ error: "Too many requests. Try again later." });
-    }
-    if (albumPendingCount(album.id) >= albumMaxPendingPerAlbum) {
-      return res.status(429).json({ error: "This album has too many pending requests. Try again later." });
-    }
-    if (albumContributorCount(album.id) >= albumMaxContributorsPerAlbum) {
-      return res.status(429).json({ error: "This album is full." });
-    }
-    const name = safeDisplayName(req.body?.name, "Guest");
-    const token = generateToken();
-    const clientDevice = safeDisplayName(req.body?.device, "");
-    const deviceInfo = (clientDevice || safeDisplayName(req.header("user-agent"), "Unknown device")).slice(0, 180);
-    createAlbumContributor({
-      albumId: album.id,
-      name,
-      token,
-      ipAddress: cleanIp(req),
-      deviceInfo,
-    });
-    return res.status(201).json({ albumToken: token, status: "pending", name });
-  }));
+  router.post(
+    "/join",
+    storageWrite((req, res) => {
+      const shareToken = String(req.header("x-share-token") || "").trim();
+      const album = shareToken ? getAlbumByShareToken(shareToken) : null;
+      if (!album) {
+        return res.status(404).json({ error: "Album not found." });
+      }
+      if (Date.now() >= Date.parse(album.joinExpiresAt)) {
+        return res.status(403).json({ error: "This album is no longer accepting new people." });
+      }
+      if (albumIpBanned(album.id, cleanIp(req))) {
+        recordSecurityEvent("album-join-banned", req, "Join attempt from an address the owner rejected.");
+        return res.status(403).json({ error: "This album is no longer accepting new people." });
+      }
+      if (!consumeJoinSlot(req)) {
+        recordSecurityEvent("album-join-flood", req, "Too many album join requests from one address.");
+        return res.status(429).json({ error: "Too many requests. Try again later." });
+      }
+      if (albumPendingCount(album.id) >= albumMaxPendingPerAlbum) {
+        return res.status(429).json({ error: "This album has too many pending requests. Try again later." });
+      }
+      if (albumContributorCount(album.id) >= albumMaxContributorsPerAlbum) {
+        return res.status(429).json({ error: "This album is full." });
+      }
+      const name = safeDisplayName(req.body?.name, "Guest");
+      const token = generateToken();
+      const clientDevice = safeDisplayName(req.body?.device, "");
+      const deviceInfo = (clientDevice || safeDisplayName(req.header("user-agent"), "Unknown device")).slice(0, 180);
+      createAlbumContributor({
+        albumId: album.id,
+        name,
+        token,
+        ipAddress: cleanIp(req),
+        deviceInfo,
+      });
+      return res.status(201).json({ albumToken: token, status: "pending", name });
+    }),
+  );
 
   // Paged the same way as the owner's /api/albums/:id — no ?limit is still the
   // whole album, so the existing guest page keeps working unchanged.
@@ -136,7 +141,7 @@ export function createShareRouter(upload: { single(fieldName: string): RequestHa
     const { item, owner } = found;
     res.setHeader("Content-Type", "image/webp");
     setImmutableCache(res);
-    return sendStoredFile(req, res, albumRootsForOwner(owner, req.album!.id).thumbs, item.thumbnailPath);
+    return sendStoredFile(req, res, albumRootsForOwner(owner, req.album!.id).thumbs, item.thumbnailPath, owner);
   });
 
   router.get("/items/:id/file", requireContributor, (req, res) => {
@@ -148,7 +153,7 @@ export function createShareRouter(upload: { single(fieldName: string): RequestHa
     res.setHeader("Content-Disposition", `inline; filename="${safeFilename(item.originalName)}"`);
     res.setHeader("Content-Type", inlineContentType(item.mimeType));
     setImmutableCache(res);
-    return sendStoredFile(req, res, albumRootsForOwner(owner, req.album!.id).originals, item.storagePath);
+    return sendStoredFile(req, res, albumRootsForOwner(owner, req.album!.id).originals, item.storagePath, owner);
   });
 
   router.get("/items/:id/preview", requireContributor, (req, res) => {
@@ -159,81 +164,89 @@ export function createShareRouter(upload: { single(fieldName: string): RequestHa
     const { item, owner } = found;
     res.setHeader("Content-Type", "video/mp4");
     setImmutableCache(res);
-    return sendStoredFile(req, res, albumRootsForOwner(owner, req.album!.id).thumbs, item.previewPath);
+    return sendStoredFile(req, res, albumRootsForOwner(owner, req.album!.id).thumbs, item.previewPath, owner);
   });
 
-  router.post("/items", requireContributor, quotaPrecheck, upload.single("file"), storageWrite(async (req, res, next) => {
-    try {
-      const album = req.album!;
-      const contributor = req.contributor!;
-      const owner = getUserById(album.ownerUserId);
-      if (!owner) {
-        return res.status(404).json({ error: "Album not found." });
-      }
-      const file = req.file;
-      if (!file) {
-        return res.status(400).json({ error: "Media file is required." });
-      }
-      const currentUsage = usageBesidesThisUpload(req, owner.id);
-      if (currentUsage.usedBytes + file.size > owner.quotaBytes) {
-        return res.status(413).json({ error: "This album is out of storage." });
-      }
-      const checksum = await hashFile(file.path);
-      const id = uuid();
-      const roots = albumRootsForOwner(owner, album.id);
-      // Re-uploading the same file (a resumed bulk upload, or the guest page's
-      // several upload workers racing each other) is a no-op instead of a
-      // duplicate — the temp file is cleaned in finally.
-      const result = await ingestWithDedup({
-        tempPath: file.path,
-        originalName: file.originalname,
-        mimeType: file.mimetype,
-        id,
-        originalsRoot: roots.originals,
-        thumbsRoot: roots.thumbs,
-        subdir: "",
-        checksum,
-        findExisting: (c) => albumItemByChecksum(album.id, c),
-        insertRow: (ingested) => {
-          insertAlbumItemRow({
-            id,
-            albumId: album.id,
-            contributorId: contributor.id,
-            uploaderName: contributor.name,
-            mediaType: ingested.mediaType,
-            originalName: safeDisplayName(file.originalname, `${id}.${ingested.ext}`),
-            mimeType: safeMimeType(file.mimetype),
-            sizeBytes: file.size,
-            checksum,
-            takenAt: null,
-            width: ingested.width,
-            height: ingested.height,
-            storagePath: ingested.relativeOriginal,
-            thumbnailPath: ingested.relativeThumb,
-          });
-        },
-      });
-      if (result.kind === "unsupported") {
-        return res.status(415).json({ error: result.error });
-      }
-      if (result.kind === "duplicate") {
-        return res.status(200).json({ item: albumItemResponse(result.existing), duplicate: true });
-      }
-      result.ingested.startDerivatives?.((derived) => {
-        run("UPDATE album_items SET thumbnailPath = ?, previewPath = ? WHERE id = ? AND albumId = ?", [
-          derived.relativeThumb,
-          derived.relativePreview,
+  router.post(
+    "/items",
+    requireContributor,
+    quotaPrecheck,
+    upload.single("file"),
+    storageWrite(async (req, res, next) => {
+      try {
+        const album = req.album!;
+        const contributor = req.contributor!;
+        const owner = getUserById(album.ownerUserId);
+        if (!owner) {
+          return res.status(404).json({ error: "Album not found." });
+        }
+        const file = req.file;
+        if (!file) {
+          return res.status(400).json({ error: "Media file is required." });
+        }
+        const currentUsage = usageBesidesThisUpload(req, owner.id);
+        if (currentUsage.usedBytes + file.size > owner.quotaBytes) {
+          return res.status(413).json({ error: "This album is out of storage." });
+        }
+        const checksum = await payloadChecksum(file.path, mediaUploadKey(file));
+        const id = uuid();
+        const roots = albumRootsForOwner(owner, album.id);
+        // Re-uploading the same file (a resumed bulk upload, or the guest page's
+        // several upload workers racing each other) is a no-op instead of a
+        // duplicate — the temp file is cleaned in finally.
+        const result = await ingestWithDedup({
+          tempPath: file.path,
+          tempKey: mediaUploadKey(file),
+          key: libraryKey(owner),
+          originalName: file.originalname,
+          mimeType: file.mimetype,
           id,
-          album.id,
-        ]);
-      });
-      return res.status(201).json({ item: albumItemResponse(getAlbumItem(id, album.id)!) });
-    } catch (error) {
-      return next(error);
-    } finally {
-      if (req.file?.path) await fsp.unlink(req.file.path).catch(() => undefined);
-    }
-  }));
+          originalsRoot: roots.originals,
+          thumbsRoot: roots.thumbs,
+          subdir: "",
+          checksum,
+          findExisting: (c) => albumItemByChecksum(album.id, c),
+          insertRow: (ingested) => {
+            insertAlbumItemRow({
+              id,
+              albumId: album.id,
+              contributorId: contributor.id,
+              uploaderName: contributor.name,
+              mediaType: ingested.mediaType,
+              originalName: safeDisplayName(file.originalname, `${id}.${ingested.ext}`),
+              mimeType: safeMimeType(file.mimetype),
+              sizeBytes: file.size,
+              checksum,
+              takenAt: null,
+              width: ingested.width,
+              height: ingested.height,
+              storagePath: ingested.relativeOriginal,
+              thumbnailPath: ingested.relativeThumb,
+            });
+          },
+        });
+        if (result.kind === "unsupported") {
+          return res.status(415).json({ error: result.error });
+        }
+        if (result.kind === "duplicate") {
+          return res.status(200).json({ item: albumItemResponse(result.existing), duplicate: true });
+        }
+        result.ingested.startDerivatives?.((derived) => {
+          run("UPDATE album_items SET thumbnailPath = ?, previewPath = ? WHERE id = ? AND albumId = ?", [
+            derived.relativeThumb,
+            derived.relativePreview,
+            id,
+            album.id,
+          ]);
+        });
+        return res.status(201).json({ item: albumItemResponse(getAlbumItem(id, album.id)!) });
+      } catch (error) {
+        return next(error);
+      } finally {
+        if (req.file?.path) await fsp.unlink(req.file.path).catch(() => undefined);
+      }
+    }),
+  );
 
   return router;
 }

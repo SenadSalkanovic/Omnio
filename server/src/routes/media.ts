@@ -1,3 +1,6 @@
+import { mediaUploadKey } from "../mediaUploadStorage.js";
+import { payloadChecksum } from "../payloadWrites.js";
+import { libraryKey } from "../libraryKeys.js";
 import { storageWrite } from "../storageWrites.js";
 import fsp from "node:fs/promises";
 import { Router, type RequestHandler } from "express";
@@ -15,7 +18,6 @@ import {
 } from "../repositories.js";
 import { quotaPrecheck, usageBesidesThisUpload } from "../security.js";
 import {
-  hashFile,
   inlineContentType,
   parseOptionalDate,
   safeDisplayName,
@@ -33,7 +35,10 @@ export function createMediaRouter(upload: { single(fieldName: string): RequestHa
   addSubtitleRoutes(router, (req) => {
     const item = getMediaForUser(String(req.params.id), req.auth!.id);
     return item?.mediaType === "video"
-      ? safeStorageAbsolute(storageRootsForUser(req.user!).originals, item.storagePath)
+      ? {
+          file: safeStorageAbsolute(storageRootsForUser(req.user!).originals, item.storagePath),
+          key: libraryKey(req.user!),
+        }
       : null;
   });
 
@@ -56,100 +61,107 @@ export function createMediaRouter(upload: { single(fieldName: string): RequestHa
   // near the viewport.
   router.get("/timeline", (req, res) => res.json({ days: timelineDays(req.auth!.id) }));
 
-  router.post("/", quotaPrecheck, upload.single("file"), storageWrite(async (req, res, next) => {
-    try {
-      const user = req.user!;
+  router.post(
+    "/",
+    quotaPrecheck,
+    upload.single("file"),
+    storageWrite(async (req, res, next) => {
+      try {
+        const user = req.user!;
 
-      const file = req.file;
-      if (!file) {
-        return res.status(400).json({ error: "Media file is required." });
-      }
+        const file = req.file;
+        if (!file) {
+          return res.status(400).json({ error: "Media file is required." });
+        }
 
-      const currentUsage = usageBesidesThisUpload(req, user.id);
-      if (currentUsage.usedBytes + file.size > user.quotaBytes) {
-        return res.status(413).json({ error: "Storage quota exceeded.", usage: currentUsage });
-      }
+        const currentUsage = usageBesidesThisUpload(req, user.id);
+        if (currentUsage.usedBytes + file.size > user.quotaBytes) {
+          return res.status(413).json({ error: "Storage quota exceeded.", usage: currentUsage });
+        }
 
-      const checksum = await hashFile(file.path);
-      const expectedChecksum = String(req.body?.checksum || "");
-      if (expectedChecksum && expectedChecksum !== checksum) {
-        return res.status(400).json({ error: "Checksum mismatch." });
-      }
+        const checksum = await payloadChecksum(file.path, mediaUploadKey(file));
+        const expectedChecksum = String(req.body?.checksum || "");
+        if (expectedChecksum && expectedChecksum !== checksum) {
+          return res.status(400).json({ error: "Checksum mismatch." });
+        }
 
-      const id = uuid();
-      const roots = storageRootsForUser(user);
-      const uploadedAt = new Date().toISOString();
-      const takenAt = parseOptionalDate(req.body?.takenAt);
+        const id = uuid();
+        const roots = storageRootsForUser(user);
+        const uploadedAt = new Date().toISOString();
+        const takenAt = parseOptionalDate(req.body?.takenAt);
 
-      // Already in the library, or a second upload of the same new photo
-      // racing this one: a retried upload whose response was lost, the same
-      // photo from a second device, a Takeout import of what the phone sent
-      // years ago, or two upload workers on one phone. Answer with the row
-      // that exists instead of adding a twin — and skip the thumbnailing an
-      // eventual duplicate would waste.
-      const result = await ingestWithDedup({
-        tempPath: file.path,
-        originalName: file.originalname,
-        mimeType: file.mimetype,
-        id,
-        originalsRoot: roots.originals,
-        thumbsRoot: roots.thumbs,
-        subdir: user.id,
-        checksum,
-        findExisting: (c) => mediaByChecksum(user.id, c),
-        insertRow: (ingested) => {
-          run(
-            `INSERT INTO media_items (
+        // Already in the library, or a second upload of the same new photo
+        // racing this one: a retried upload whose response was lost, the same
+        // photo from a second device, a Takeout import of what the phone sent
+        // years ago, or two upload workers on one phone. Answer with the row
+        // that exists instead of adding a twin — and skip the thumbnailing an
+        // eventual duplicate would waste.
+        const result = await ingestWithDedup({
+          tempPath: file.path,
+          tempKey: mediaUploadKey(file),
+          key: libraryKey(user),
+          originalName: file.originalname,
+          mimeType: file.mimetype,
+          id,
+          originalsRoot: roots.originals,
+          thumbsRoot: roots.thumbs,
+          subdir: user.id,
+          checksum,
+          findExisting: (c) => mediaByChecksum(user.id, c),
+          insertRow: (ingested) => {
+            run(
+              `INSERT INTO media_items (
               id, userId, mediaType, originalName, mimeType, sizeBytes, checksum,
               takenAt, uploadedAt, width, height, favorite, storagePath, thumbnailPath
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-            [
-              id,
-              user.id,
-              ingested.mediaType,
-              safeDisplayName(file.originalname, `${id}.${ingested.ext}`),
-              safeMimeType(file.mimetype),
-              file.size,
-              checksum,
-              takenAt,
-              uploadedAt,
-              ingested.width,
-              ingested.height,
-              ingested.relativeOriginal,
-              ingested.relativeThumb,
-            ],
-          );
-        },
-      });
-      if (result.kind === "unsupported") {
-        return res.status(415).json({ error: result.error });
-      }
-      if (result.kind === "duplicate") {
-        return res
-          .status(200)
-          .json({ item: mediaResponse(result.existing), usage: usageForUser(user.id), duplicate: true });
-      }
+              [
+                id,
+                user.id,
+                ingested.mediaType,
+                safeDisplayName(file.originalname, `${id}.${ingested.ext}`),
+                safeMimeType(file.mimetype),
+                file.size,
+                checksum,
+                takenAt,
+                uploadedAt,
+                ingested.width,
+                ingested.height,
+                ingested.relativeOriginal,
+                ingested.relativeThumb,
+              ],
+            );
+          },
+        });
+        if (result.kind === "unsupported") {
+          return res.status(415).json({ error: result.error });
+        }
+        if (result.kind === "duplicate") {
+          return res
+            .status(200)
+            .json({ item: mediaResponse(result.existing), usage: usageForUser(user.id), duplicate: true });
+        }
 
-      // Videos: poster + 720p preview finish in the background and land here.
-      result.ingested.startDerivatives?.((derived) => {
-        run("UPDATE media_items SET thumbnailPath = ?, previewPath = ? WHERE id = ? AND userId = ?", [
-          derived.relativeThumb,
-          derived.relativePreview,
-          id,
-          user.id,
-        ]);
-      });
+        // Videos: poster + 720p preview finish in the background and land here.
+        result.ingested.startDerivatives?.((derived) => {
+          run("UPDATE media_items SET thumbnailPath = ?, previewPath = ? WHERE id = ? AND userId = ?", [
+            derived.relativeThumb,
+            derived.relativePreview,
+            id,
+            user.id,
+          ]);
+        });
 
-      const item = getMediaForUser(id, user.id);
-      return res.status(201).json({ item: mediaResponse(item!), usage: usageForUser(user.id) });
-    } catch (error) {
-      return next(error);
-    } finally {
-      // multer disk storage never cleans its temp file; after a successful
-      // rename this is a no-op (ENOENT).
-      if (req.file?.path) await fsp.unlink(req.file.path).catch(() => undefined);
-    }
-  }));
+        const item = getMediaForUser(id, user.id);
+        return res.status(201).json({ item: mediaResponse(item!), usage: usageForUser(user.id) });
+      } catch (error) {
+        return next(error);
+      } finally {
+        // multer disk storage never cleans its temp file; after a successful
+        // rename this is a no-op (ENOENT).
+        if (req.file?.path) await fsp.unlink(req.file.path).catch(() => undefined);
+      }
+    }),
+  );
 
   router.get("/:id/thumb", (req, res) => {
     const id = String(req.params.id);
@@ -163,7 +175,7 @@ export function createMediaRouter(upload: { single(fieldName: string): RequestHa
     }
     res.setHeader("Content-Type", "image/webp");
     setImmutableCache(res);
-    return sendStoredFile(req, res, storageRootsForUser(user).thumbs, item.thumbnailPath);
+    return sendStoredFile(req, res, storageRootsForUser(user).thumbs, item.thumbnailPath, user);
   });
 
   router.get("/:id/file", (req, res) => {
@@ -176,7 +188,7 @@ export function createMediaRouter(upload: { single(fieldName: string): RequestHa
     res.setHeader("Content-Disposition", `inline; filename="${safeFilename(item.originalName)}"`);
     res.setHeader("Content-Type", inlineContentType(item.mimeType));
     setImmutableCache(res);
-    return sendStoredFile(req, res, storageRootsForUser(user).originals, item.storagePath);
+    return sendStoredFile(req, res, storageRootsForUser(user).originals, item.storagePath, user);
   });
 
   // 720p playback proxy for videos; clients fall back to /file when absent.
@@ -189,35 +201,41 @@ export function createMediaRouter(upload: { single(fieldName: string): RequestHa
     }
     res.setHeader("Content-Type", "video/mp4");
     setImmutableCache(res);
-    return sendStoredFile(req, res, storageRootsForUser(user).thumbs, item.previewPath);
+    return sendStoredFile(req, res, storageRootsForUser(user).thumbs, item.previewPath, user);
   });
 
-  router.patch("/:id", storageWrite((req, res) => {
-    const id = String(req.params.id);
-    const item = getMediaForUser(id, req.auth!.id);
-    if (!item) {
-      return res.status(404).json({ error: "Media not found." });
-    }
+  router.patch(
+    "/:id",
+    storageWrite((req, res) => {
+      const id = String(req.params.id);
+      const item = getMediaForUser(id, req.auth!.id);
+      if (!item) {
+        return res.status(404).json({ error: "Media not found." });
+      }
 
-    const favorite = req.body?.favorite === true ? 1 : 0;
-    run("UPDATE media_items SET favorite = ? WHERE id = ? AND userId = ?", [favorite, id, req.auth!.id]);
-    return res.json({ item: mediaResponse(getMediaForUser(id, req.auth!.id)!) });
-  }));
+      const favorite = req.body?.favorite === true ? 1 : 0;
+      run("UPDATE media_items SET favorite = ? WHERE id = ? AND userId = ?", [favorite, id, req.auth!.id]);
+      return res.json({ item: mediaResponse(getMediaForUser(id, req.auth!.id)!) });
+    }),
+  );
 
-  router.delete("/:id", storageWrite(async (req, res) => {
-    const id = String(req.params.id);
-    const item = getMediaForUser(id, req.auth!.id);
-    if (!item) {
-      return res.status(404).json({ error: "Media not found." });
-    }
-    const user = req.user!;
-    const roots = storageRootsForUser(user);
-    await unlinkStoredFile(roots.originals, item.storagePath);
-    await unlinkStoredFile(roots.thumbs, item.thumbnailPath);
-    await unlinkStoredFile(roots.thumbs, item.previewPath);
-    run("DELETE FROM media_items WHERE id = ? AND userId = ?", [item.id, req.auth!.id]);
-    return res.json({ ok: true, usage: usageForUser(req.auth!.id) });
-  }));
+  router.delete(
+    "/:id",
+    storageWrite(async (req, res) => {
+      const id = String(req.params.id);
+      const item = getMediaForUser(id, req.auth!.id);
+      if (!item) {
+        return res.status(404).json({ error: "Media not found." });
+      }
+      const user = req.user!;
+      const roots = storageRootsForUser(user);
+      await unlinkStoredFile(roots.originals, item.storagePath);
+      await unlinkStoredFile(roots.thumbs, item.thumbnailPath);
+      await unlinkStoredFile(roots.thumbs, item.previewPath);
+      run("DELETE FROM media_items WHERE id = ? AND userId = ?", [item.id, req.auth!.id]);
+      return res.json({ ok: true, usage: usageForUser(req.auth!.id) });
+    }),
+  );
 
   return router;
 }

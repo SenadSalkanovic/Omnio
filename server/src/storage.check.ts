@@ -14,8 +14,7 @@ const { db, run, all } = await import("./db.js");
 const { getUserById, usageForUser } = await import("./repositories.js");
 const { hashFile, moveUserStoredFiles, storageRootsForUser, albumRootsForOwner } = await import("./storage.js");
 const { beginStorageWrite, beginStorageMigration, StorageBusyError } = await import("./storageWrites.js");
-const { writeDriveUploadChunk, driveUploadChecksum, forgetDriveUploadState, deleteDriveUploadSession } =
-  await import("./uploadLimiter.js");
+const { writeDriveUploadChunk, deleteDriveUploadSession } = await import("./uploadLimiter.js");
 const { createDriveRouter } = await import("./routes/drive.js");
 const { createAdminRouter } = await import("./routes/admin.js");
 const { signAdminToken } = await import("./auth.js");
@@ -50,20 +49,11 @@ const write = async (file: string, content: string) => {
   await fsp.writeFile(file, content);
 };
 try {
-  // The reported AAAABBBB resume, plus the uninterrupted fast path.
-  for (const resumed of [false, true]) {
-    const file = path.join(root, `hash-${resumed}`);
-    const session = { id: `hash-${resumed}`, sizeBytes: 8, uploadedBytes: 0 } as import("./types.js").DriveUploadRow;
-    await writeDriveUploadChunk(Readable.from([Buffer.from("AAAA")]) as unknown as Request, file, session, 0, 4);
-    session.uploadedBytes = 4;
-    if (resumed) forgetDriveUploadState(session.id);
-    await writeDriveUploadChunk(Readable.from([Buffer.from("BBBB")]) as unknown as Request, file, session, 4, 4);
-    assert.equal(
-      await driveUploadChecksum(session, file),
-      crypto.createHash("sha256").update("AAAABBBB").digest("hex"),
-    );
-    forgetDriveUploadState(session.id);
-  }
+  // Reopen between chunks and verify the assembled bytes.
+  const resumeFile = path.join(root, "resumed");
+  await writeDriveUploadChunk(Readable.from([Buffer.from("AAAA")]) as unknown as Request, resumeFile, 0, 4);
+  await writeDriveUploadChunk(Readable.from([Buffer.from("BBBB")]) as unknown as Request, resumeFile, 4, 4);
+  assert.equal(await hashFile(resumeFile), crypto.createHash("sha256").update("AAAABBBB").digest("hex"));
   const responses = await Promise.all([start(), start()]);
   assert.deepEqual(responses.map((r) => r.status).sort(), [201, 413]);
   assert.equal(usageForUser("owner").usedBytes, 6);

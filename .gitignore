@@ -98,3 +98,8 @@ __pycache__/
 /branding/salkospace.png
 /web/public/images/login.jpg
 /web/public/images/landscape.jpg
+
+# Omnio file-encryption keys
+*.omnio-file-key
+omnio-file-recovery-key.txt
+file-recovery-key

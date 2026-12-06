@@ -76,8 +76,10 @@ def exercise():
     })["token"]
     admin = {"Authorization": f"Bearer {token}"}
     username = f"host-smoke-{marker[:8]}"
+    mode = os.getenv("OBLAK_TEST_FILE_ENCRYPTION", "none")
     request("/admin-api/users", headers=admin, body={
         "username": username, "password": "Temporary123", "quotaBytes": 64 * 1024**2,
+        "fileEncryption": mode, "recoverySaved": mode == "secure",
     }, status=201)
     device = {"X-Device-Id": marker}
     request("/api/device-requests", headers=device, body={"label": "Host smoke test"}, status=202)

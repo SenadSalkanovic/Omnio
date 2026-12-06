@@ -1,3 +1,4 @@
+import { payloadFromHandle } from "./fileCipher.js";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -10,6 +11,7 @@ import {
   readShareManifest,
   shareFilePattern,
   shareIdForToken,
+  shareFileKey,
   shareIdPattern,
 } from "./temporaryShareFiles.js";
 
@@ -31,10 +33,6 @@ function ipKey(address: string) {
       .map((group) => group.replace(/^0+(?=.)/, "").toLowerCase() || "0")
       .join(":") + "::/64"
   );
-}
-
-function constantEqual(a: string, b: string) {
-  return a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
 
 export async function createTemporaryShareServer(options: Options) {
@@ -86,11 +84,12 @@ export async function createTemporaryShareServer(options: Options) {
         .map((part) => part.trim())
         .find((part) => part.startsWith(name + "="))
         ?.slice(name.length + 1) || "";
-    if (cookie.length > 1024 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(cookie)) return null;
-    const [payload, signature] = cookie.split(".");
-    if (!constantEqual(signature, crypto.createHmac("sha256", key).update(payload).digest("base64url"))) return null;
+    if (cookie.length > 1024 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22}$/.test(cookie)) return null;
+    const [encrypted, iv, tag] = cookie.split(".").map((part) => Buffer.from(part, "base64url"));
     try {
-      const value = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+      const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
+      decipher.setAuthTag(tag);
+      const value = JSON.parse(Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8"));
       return value.id === id && Number.isSafeInteger(value.expiresAt) && value.expiresAt > Date.now()
         ? { ...value, cookie }
         : null;
@@ -189,10 +188,12 @@ export async function createTemporaryShareServer(options: Options) {
           current.expiresAt <= Date.now()
         )
           return json(res, 403, { error: "Link or password is invalid, revoked or expired." });
-        const payload = Buffer.from(
-          JSON.stringify({ id, expiresAt: current.expiresAt, nonce: crypto.randomBytes(16).toString("base64url") }),
-        ).toString("base64url");
-        const signed = `${payload}.${crypto.createHmac("sha256", key).update(payload).digest("base64url")}`;
+        const shareKey = current.encrypted ? await shareFileKey(body.password, id) : undefined;
+        const iv = crypto.randomBytes(12);
+        const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
+        const payload = JSON.stringify({ id, expiresAt: current.expiresAt, shareKey: shareKey?.toString("base64url") });
+        const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
+        const signed = [encrypted, iv, cipher.getAuthTag()].map((part) => part.toString("base64url")).join(".");
         res.setHeader(
           "Set-Cookie",
           `__Host-oblakshare-${id}=${signed}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${Math.max(0, Math.floor((current.expiresAt - Date.now()) / 1000))}`,
@@ -225,15 +226,20 @@ export async function createTemporaryShareServer(options: Options) {
     let stopped = false;
     let timer: NodeJS.Timeout | undefined;
     let deadline: NodeJS.Timeout | undefined;
-    let file: Awaited<ReturnType<typeof openRegularFile>> | undefined;
+    let file: Awaited<ReturnType<typeof payloadFromHandle>> | undefined;
     try {
-      file = await openRegularFile(options.root, `published/${id}/${fileId}.bin`);
-      const stat = await file.stat();
-      if (stat.size !== item.size) return json(res, 410, { error: "File unavailable." });
+      if (manifest.encrypted && typeof grant.shareKey !== "string")
+        return json(res, 401, { error: "Unlock this share first." });
+      file = await payloadFromHandle(
+        await openRegularFile(options.root, `published/${id}/${fileId}.bin`),
+        manifest.encrypted ? Buffer.from(grant.shareKey, "base64url") : undefined,
+      );
+      if (file.size !== item.size) return json(res, 410, { error: "File unavailable." });
       if (previewPdf) {
-        const signature = Buffer.alloc(5);
-        await file.read(signature, 0, 5, 0);
-        if (signature.toString("ascii") !== "%PDF-") return json(res, 415, { error: "Only PDF preview is supported." });
+        let signature = "";
+        if (file.size >= 5)
+          for await (const bytes of file.bytes(0, 4)) signature += Buffer.from(bytes).toString("ascii");
+        if (signature !== "%PDF-") return json(res, 415, { error: "Only PDF preview is supported." });
       }
       let start = 0,
         end = item.size - 1;
@@ -284,7 +290,10 @@ export async function createTemporaryShareServer(options: Options) {
       );
       if (previewPdf) {
         // Native PDF viewers supply their own UI scripts; only a verified PDF gets this policy.
-        res.setHeader("Content-Security-Policy", "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+        res.setHeader(
+          "Content-Security-Policy",
+          "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        );
       }
       res.writeHead(range ? 206 : 200, {
         "Content-Type": previewPdf ? "application/pdf" : "application/octet-stream",
@@ -296,7 +305,7 @@ export async function createTemporaryShareServer(options: Options) {
         res.end();
         return;
       }
-      await pipeline(file.createReadStream({ start, end, autoClose: false }), res);
+      await pipeline(file.bytes(start, end), res);
     } catch {
       if (!res.headersSent) json(res, 410, { error: "File unavailable." });
       else res.destroy();

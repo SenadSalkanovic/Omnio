@@ -1,3 +1,5 @@
+import { libraryKey } from "./libraryKeys.js";
+import { migrationStatus } from "./libraryMigration.js";
 /**
  * Finds media rows that hold the same file twice and removes the extras.
  *
@@ -41,6 +43,11 @@ for (const group of groups) {
   ]);
   const user = getUserById(group.userId);
   if (!user) continue;
+  if (apply) {
+    if (migrationStatus(user.id))
+      throw new Error("Finish the user's encryption migration before applying deduplication.");
+    libraryKey(user);
+  }
   const [keeper, ...extras] = rows;
   const roots = storageRootsForUser(user);
 
@@ -77,7 +84,9 @@ for (const group of groups) {
 }
 
 console.log(`${apply ? "removed" : "would remove"} ${removed} duplicate rows across ${groups.length} groups`);
-console.log(`${apply ? "freed" : "would free"} ${(bytes / 1024 ** 3).toFixed(2)} GB${apply ? ` in ${filesGone} files` : ""}`);
+console.log(
+  `${apply ? "freed" : "would free"} ${(bytes / 1024 ** 3).toFixed(2)} GB${apply ? ` in ${filesGone} files` : ""}`,
+);
 console.log(`capture dates carried over to the kept row: ${datesRecovered}`);
 console.log(`favourites carried over to the kept row: ${favouritesRecovered}`);
 if (!apply) console.log("\nnothing changed. re-run with --apply to do it.");

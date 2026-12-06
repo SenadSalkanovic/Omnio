@@ -64,6 +64,8 @@ const excluded = new Set([
   ".hallmark",
   ".playwright-mcp",
   "__pycache__",
+  "file-recovery-key",
+  "omnio-file-recovery-key.txt",
 ]);
 const privatePaths = new Set([
   "branding/New folder",
@@ -96,6 +98,7 @@ export async function createSourceArchive(destination, root = repoRoot) {
             !/^docs\/DEPLOYMENT_.*\.md$/.test(relative) &&
             !(await fs.lstat(candidate)).isSymbolicLink() &&
             (!name.startsWith(".env") || name === ".env.example") &&
+            !name.endsWith(".omnio-file-key") &&
             !/^(?:local|release|keystore)\.properties$/.test(name) &&
             !/\.(?:jks|keystore|p12|pfx|pem|key|kdbx|sqlite3?(?:-\w+)?|db(?:-\w+)?|apk|aab|apks|exe|dll|deb|msi|appimage|tar\.gz|part|log)$/i.test(name)
           );

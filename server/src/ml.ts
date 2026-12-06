@@ -67,7 +67,9 @@ let tokenizer: Tokenizer | null = null;
 let denseWeight: Float32Array | null = null;
 
 function vision() {
-  visionSession ||= loadOnnx().then(({ InferenceSession }) => InferenceSession.create(modelFiles.vision, sessionOptions));
+  visionSession ||= loadOnnx().then(({ InferenceSession }) =>
+    InferenceSession.create(modelFiles.vision, sessionOptions),
+  );
   return visionSession;
 }
 
@@ -181,7 +183,7 @@ export const INDEX_IMAGE_SIZE = 1024;
  * rather than the same three sharp calls written out twice. Changing the resize
  * here invalidates every stored box.
  */
-export async function workingImage(sourcePath: string) {
+export async function workingImage(sourcePath: string | Buffer) {
   // failOn "none" so a slightly truncated file still yields the pixels it has;
   // a photo that will not decode at all is handled by the caller.
   return await sharp(sourcePath, { failOn: "none" })

@@ -118,6 +118,37 @@ restored database, then run `node scripts/verify-data.js /path/to/data` to check
 that database entries have matching files. Exclude temporary sharing storage
 from all backups and snapshots.
 
+### File encryption
+
+In **Administration → Users**, choose **None** (the default), **Username only**
+(basic protection from disk browsing), or **Secure** (a separate recovery key).
+The username is guessable. Use Secure when a copy of the library could fall
+into someone else's hands. The server decrypts files for authenticated clients.
+Names, dates, and search metadata remain in SQLite.
+
+For Secure, generate or restore a key in Administration and download an offline
+copy. Keep the key separately from the data and ZIP backups. On the terminal
+host, set `FILE_ENCRYPTION_KEY_FILE` to an absolute path outside library storage,
+or use the default file beside `DATA_ROOT`. The desktop host keeps its key in
+app configuration and the Android host keeps it in its private no-backup
+directory. After a restore, install the same key before opening the library.
+Changing the account or admin password does not change the file key.
+
+To change an existing library's mode, first make and retain a consistent backup.
+Verify an extracted copy with `node scripts/verify-data.js /path/to/data`.
+Set `FILE_ENCRYPTION_KEY_FILE` to the separate recovery key for Secure verification.
+Point custom storage roots in the restored SQLite copy at the restored disks
+before verifying. Finish or cancel pending Drive uploads and let active temporary
+shares expire or revoke them, then select the new mode and click **Apply**.
+Conversion uses additional disk space and may temporarily pause writes. Run
+maintenance commands that change the library with the server stopped. Keep the
+backup even after Omnio finishes verifying the new storage. Existing backups,
+snapshots, downloaded copies and filesystem remnants can still contain plaintext.
+
+For encrypted images over 64 MiB, the original still downloads and FFmpeg can
+generate a thumbnail if it supports the format. Content search and face crops
+use the 64 MiB in-memory decode limit.
+
 ## Development
 
 | Directory | Contents |

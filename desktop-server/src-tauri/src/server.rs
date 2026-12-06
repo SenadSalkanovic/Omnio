@@ -327,6 +327,15 @@ fn child_env(app: &AppHandle, config: &ServerConfig) -> Result<Vec<(String, Stri
             config.storage_root_allowlist.clone(),
         ),
         ("DATA_ROOT".into(), data_root.to_string_lossy().to_string()),
+        (
+            "FILE_ENCRYPTION_KEY_FILE".into(),
+            app.path()
+                .app_config_dir()
+                .map_err(|error| error.to_string())?
+                .join("file-recovery-key")
+                .to_string_lossy()
+                .to_string(),
+        ),
     ])
 }
 

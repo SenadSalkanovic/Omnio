@@ -1,3 +1,5 @@
+import { libraryKey } from "../libraryKeys.js";
+import { mediaImage } from "../mediaInput.js";
 // Searching by what a photo contains, and naming the people in it.
 //
 // One endpoint answers every kind of query the search box accepts, because the
@@ -174,7 +176,7 @@ export function createPeopleRouter() {
       // unbounded — enough concurrent crops would have the box swapping while
       // uploads waited politely in a queue of two.
       const crop = await withDerivativeSlot(async () => {
-        const { data, info } = await workingImage(source);
+        const { data, info } = await workingImage(await mediaImage({ file: source, key: libraryKey(req.user!) }));
         const [x, y, width, height] = face.box.split(",").map(Number);
         const region = squareRegion(x, y, width, height, info.width, info.height);
         return await fromRawPixels(data, info.width, info.height)

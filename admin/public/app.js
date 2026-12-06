@@ -1,5 +1,8 @@
 const state = {
-  apiBase: document.querySelector("#apiBase").dataset.hostApi || localStorage.getItem("adminApiBase") || "http://127.0.0.1:4000",
+  apiBase:
+    document.querySelector("#apiBase").dataset.hostApi ||
+    localStorage.getItem("adminApiBase") ||
+    "http://127.0.0.1:4000",
   token: "",
   users: [],
   devices: [],
@@ -93,10 +96,67 @@ document.querySelector("#logoutButton").addEventListener("click", () => {
   showLogin();
 });
 
+const keyRoute = "/admin-api/file-encryption/key";
+async function loadRecoveryKeyStatus() {
+  const { installed } = await api(keyRoute);
+  document.querySelector("#generateRecoveryKey").disabled = installed;
+  document.querySelector("#exportRecoveryKey").disabled = !installed;
+  document.querySelector("#recoveryKeyStatus").textContent = installed
+    ? "Recovery key installed."
+    : "No recovery key installed.";
+}
+document.querySelector("#generateRecoveryKey").addEventListener("click", async () => {
+  try {
+    await api(keyRoute, { method: "POST", body: "{}" });
+    await loadRecoveryKeyStatus();
+    setMessage("Key generated. Download it and save an offline copy.", true);
+  } catch (error) {
+    setMessage(error.message);
+  }
+});
+document.querySelector("#exportRecoveryKey").addEventListener("click", async () => {
+  try {
+    const key = await api(keyRoute + "/export", { text: true });
+    const url = URL.createObjectURL(new Blob([key], { type: "text/plain" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "omnio-file-recovery-key.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    setMessage(error.message);
+  }
+});
+document.querySelector("#importRecoveryKey").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 256) throw new Error("Select an Omnio recovery key file.");
+    await api(keyRoute, { method: "POST", body: JSON.stringify({ key: await file.text() }) });
+    await loadAdminData();
+    setMessage("Recovery key restored.", true);
+  } catch (error) {
+    setMessage(error.message);
+  } finally {
+    event.target.value = "";
+  }
+});
+
+function confirmEncryption(mode) {
+  if (mode === "secure") return confirm("Have you saved a separate offline copy of the recovery key?");
+  if (mode === "username")
+    return confirm(
+      "Username only hides files during casual browsing. Someone who knows or guesses the username can recover the files. Use this mode?",
+    );
+  return true;
+}
+
 document.querySelector("#createUserForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   setMessage("");
   try {
+    const fileEncryption = document.querySelector("#newFileEncryption").value;
+    if (!confirmEncryption(fileEncryption)) return;
     await api("/admin-api/users", {
       method: "POST",
       body: JSON.stringify({
@@ -104,6 +164,8 @@ document.querySelector("#createUserForm").addEventListener("submit", async (even
         password: document.querySelector("#newPassword").value,
         quotaBytes: gbToBytes(Number(document.querySelector("#newQuota").value || 5)),
         storageRoot: document.querySelector("#newStorageRoot").value.trim(),
+        fileEncryption,
+        recoverySaved: fileEncryption === "secure",
       }),
     });
     event.target.reset();
@@ -161,6 +223,7 @@ showLogin();
 async function loadAdminData() {
   await Promise.all([
     loadUsers(),
+    loadRecoveryKeyStatus(),
     loadDevices(),
     loadDeviceRequests(),
     loadSecurityEvents(),
@@ -297,12 +360,14 @@ function uploadApk(form, onProgress) {
   });
 }
 
+let migrationPoll;
 async function loadUsers() {
+  clearTimeout(migrationPoll);
   const body = await api("/admin-api/users");
   state.users = body.users || [];
   users.innerHTML = "";
   if (!state.users.length) {
-    users.innerHTML = `<tr><td class="emptyCell" colspan="6">No users yet.</td></tr>`;
+    users.innerHTML = `<tr><td class="emptyCell" colspan="7">No users yet.</td></tr>`;
     return;
   }
   for (const user of state.users) {
@@ -312,6 +377,16 @@ async function loadUsers() {
       <td>${formatBytes(user.usedBytes)}</td>
       <td><input class="quota" type="number" min="1" value="${bytesToGb(user.quotaBytes)}"></td>
       <td><input class="storageRoot pathInput" placeholder="Default storage" value="${escapeHtml(user.storageRoot || "")}"></td>
+      <td>
+        <select class="fileEncryption" aria-label="File encryption" ${user.migration ? "disabled" : ""}>
+          <option value="none">None</option>
+          <option value="username">Username only</option>
+          <option value="secure">Secure</option>
+        </select>
+        <button class="convert" type="button" ${user.migration?.pending ? "disabled" : ""}>${user.migration ? "Retry" : "Apply"}</button>
+        ${user.migration && !user.migration.pending && user.migration.phase === "copying" ? '<button class="cancelConversion" type="button">Cancel</button>' : ""}
+        <div role="status">${escapeHtml(user.migration?.error || (user.migration?.pending ? "Converting and verifying files…" : user.encryptionLocked ? "Locked. Restore the recovery key." : ""))}</div>
+      </td>
       <td><input class="password" type="password" minlength="8" autocomplete="new-password" placeholder="Leave unchanged"></td>
       <td>
         <div class="actions">
@@ -320,6 +395,32 @@ async function loadUsers() {
         </div>
       </td>
     `;
+    const modeSelect = tr.querySelector(".fileEncryption");
+    modeSelect.value = user.migration?.target || user.fileEncryption || "none";
+    const conversionPath = `/admin-api/users/${user.id}/file-encryption`;
+    tr.querySelector(".convert").addEventListener("click", async () => {
+      const mode = modeSelect.value;
+      if (!user.migration && mode === user.fileEncryption) return;
+      if (!confirm("Have you verified a separate backup of this library and kept it for recovery?")) return;
+      if (!confirmEncryption(mode)) return;
+      try {
+        await api(conversionPath, {
+          method: "POST",
+          body: JSON.stringify({ mode, backupVerified: true, recoverySaved: mode === "secure" }),
+        });
+        await loadUsers();
+      } catch (error) {
+        setMessage(error.message);
+      }
+    });
+    tr.querySelector(".cancelConversion")?.addEventListener("click", async () => {
+      try {
+        await api(conversionPath, { method: "DELETE" });
+        await loadUsers();
+      } catch (error) {
+        setMessage(error.message);
+      }
+    });
     tr.querySelector(".save").addEventListener("click", async () => {
       const password = tr.querySelector(".password").value;
       if (password && password.length < 8) {
@@ -350,6 +451,11 @@ async function loadUsers() {
       setMessage("User deleted.", true);
     });
     users.append(tr);
+  }
+  if (state.users.some((user) => user.migration?.pending)) {
+    migrationPoll = setTimeout(() => {
+      if (state.token) void loadUsers().catch((error) => setMessage(error.message));
+    }, 2500);
   }
 }
 
@@ -462,6 +568,7 @@ async function api(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+  if (response.ok && options.text) return response.text();
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "Request failed.");
   return body;

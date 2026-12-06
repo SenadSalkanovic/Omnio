@@ -1,3 +1,4 @@
+import { libraryKey } from "./libraryKeys.js";
 import path from "node:path";
 import { all, run } from "./db.js";
 import { videoDerivatives } from "./mediaIngest.js";
@@ -29,12 +30,17 @@ export async function backfillVideoDerivatives() {
       const user = getUserById(row.userId);
       if (!user) continue;
       const roots = row.albumId ? albumRootsForOwner(user, row.albumId) : storageRootsForUser(user);
-      const derived = await videoDerivatives({
-        originalPath: path.join(roots.originals, row.storagePath),
-        thumbsRoot: roots.thumbs,
-        subdir: row.albumId ? "" : user.id,
-        id: row.id,
-      }).catch(() => null);
+      const derived = await Promise.resolve()
+        .then(() =>
+          videoDerivatives({
+            key: libraryKey(user),
+            originalPath: path.join(roots.originals, row.storagePath),
+            thumbsRoot: roots.thumbs,
+            subdir: row.albumId ? "" : user.id,
+            id: row.id,
+          }),
+        )
+        .catch(() => null);
       if (!derived?.relativeThumb) continue;
       run(`UPDATE ${row.albumId ? "album_items" : "media_items"} SET thumbnailPath = ?, previewPath = ? WHERE id = ?`, [
         derived.relativeThumb,

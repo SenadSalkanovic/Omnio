@@ -17,7 +17,7 @@ TERMUX = "https://packages.termux.dev/apt/termux-main/"
 TERMUX_KEY = "https://raw.githubusercontent.com/termux/termux-packages/master/packages/termux-keyring/termux-autobuilds.gpg"
 TERMUX_KEY_HASH = "21c385d5a30107453bd60582d64e2f6e5f5ce11e340ac05e57f943f9c0235420"
 SYSTEM_LIBS = {"libc.so", "libm.so", "libdl.so", "liblog.so", "libandroid.so", "libz.so",
-               "libmediandk.so", "libEGL.so", "libGLESv2.so", "libvulkan.so", "libjnigraphics.so"}
+               "libmediandk.so", "libcamera2ndk.so", "libEGL.so", "libGLESv2.so", "libvulkan.so", "libjnigraphics.so"}
 ABI = {
     "arm64-v8a": ("aarch64", "arm64", "aarch64-linux-android"),
     "x86_64": ("x86_64", "x64", "x86_64-linux-android"),

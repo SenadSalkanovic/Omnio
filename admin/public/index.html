@@ -155,6 +155,17 @@
           </div>
 
           <div class="section">
+            <h3>Secure file storage key</h3>
+            <p>Keep an offline copy of this key. You need it to restore Secure libraries.</p>
+            <div class="actions">
+              <button id="generateRecoveryKey" type="button">Generate key</button>
+              <button id="exportRecoveryKey" type="button">Download recovery key</button>
+              <label>Restore key <input id="importRecoveryKey" type="file" accept=".txt,text/plain" /></label>
+            </div>
+            <p id="recoveryKeyStatus" aria-live="polite"></p>
+          </div>
+
+          <div class="section">
             <form id="createUserForm" class="formWrap">
               <div class="fieldGrid">
                 <label
@@ -179,6 +190,14 @@
                   >Storage path
                   <input id="newStorageRoot" placeholder="blank = default" />
                 </label>
+                <label
+                  >File encryption
+                  <select id="newFileEncryption">
+                    <option value="none">None</option>
+                    <option value="username">Username only (basic protection)</option>
+                    <option value="secure">Secure</option>
+                  </select>
+                </label>
               </div>
               <button type="submit" style="margin-top: 28px">Create user</button>
             </form>
@@ -194,6 +213,7 @@
                     <th>Used</th>
                     <th>Quota GB</th>
                     <th>Storage path</th>
+                    <th>File encryption</th>
                     <th>Temporary password</th>
                     <th>Actions</th>
                   </tr>

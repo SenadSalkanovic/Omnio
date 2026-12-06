@@ -246,6 +246,13 @@ CREATE INDEX IF NOT EXISTS idx_faces_media ON faces(mediaId);
 
 ensureColumn("album_contributors", "deviceInfo", "TEXT NOT NULL DEFAULT ''");
 ensureColumn("users", "storageRoot", "TEXT");
+ensureColumn("users", "fileEncryption", "TEXT NOT NULL DEFAULT 'none'");
+ensureColumn("users", "fileKeyInput", "TEXT");
+ensureColumn("users", "fileGeneration", "TEXT");
+db.exec(`CREATE TABLE IF NOT EXISTS file_encryption_migrations (
+  userId TEXT PRIMARY KEY REFERENCES users(id) ON DELETE RESTRICT,
+  job TEXT NOT NULL
+)`);
 ensureColumn("users", "tokenVersion", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("users", "mustChangePassword", "INTEGER NOT NULL DEFAULT 0");
 ensureColumn("drive_items", "parentId", "TEXT");
@@ -276,6 +283,17 @@ db.exec(
 db.exec(
   "CREATE INDEX IF NOT EXISTS idx_album_items_album_taken ON album_items(albumId, COALESCE(takenAt, uploadedAt) DESC, id DESC)",
 );
+
+export function durableTransaction<T>(work: () => T) {
+  // File copies are independently flushed before the metadata switch.
+  const previous = db.pragma("synchronous", { simple: true });
+  db.pragma("synchronous = FULL");
+  try {
+    return db.transaction(work)();
+  } finally {
+    db.pragma(`synchronous = ${previous}`);
+  }
+}
 
 export function run(sql: string, params: SqlValue[] = []) {
   return db.prepare(sql).run(...params);

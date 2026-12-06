@@ -148,6 +148,7 @@ final class HostSettings {
                 if (!saved.edit().putString("secret", secret).commit()) throw new IOException("Could not save server settings.");
             }
         }
+        config.put("FILE_ENCRYPTION_KEY_FILE", new File(context.getNoBackupFilesDir(), "file-recovery-key").getPath());
         config.put("JWT_SECRET", secret);
         config.put("ADMIN_USERNAME", saved.getString("username", "admin"));
         config.put("ADMIN_PASSWORD", password);

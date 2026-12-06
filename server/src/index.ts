@@ -1,3 +1,6 @@
+import { EncryptionMigrationError, recoverFileMigrations } from "./libraryMigration.js";
+import { initializeMediaUploadStorage, mediaUploadStorage } from "./mediaUploadStorage.js";
+import { LibraryLockedError } from "./libraryKeys.js";
 import cors, { type CorsOptions } from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import fsp from "node:fs/promises";
@@ -69,9 +72,14 @@ await fsp.mkdir(driveRoot, { recursive: true });
 await fsp.mkdir(driveUploadRoot, { recursive: true });
 await fsp.mkdir(uploadTmpRoot, { recursive: true });
 await fsp.mkdir(appUpdateRoot, { recursive: true });
+await initializeMediaUploadStorage();
 
-await initializeTemporaryShares().catch(() => console.warn("Temporary sharing disabled: install/configure its isolated storage and reader first."));
-setInterval(() => { void sweepTemporaryShares().catch(() => console.error("Temporary share cleanup failed; will retry.")); }, 60_000).unref();
+await initializeTemporaryShares().catch(() =>
+  console.warn("Temporary sharing disabled: install/configure its isolated storage and reader first."),
+);
+setInterval(() => {
+  void sweepTemporaryShares().catch(() => console.error("Temporary share cleanup failed; will retry."));
+}, 60_000).unref();
 
 export const app = express();
 const uploadLimits = {
@@ -86,7 +94,7 @@ const uploadLimits = {
 // Disk storage so uploads of any size stream to disk instead of RAM.
 const uploadStorage = multer.diskStorage({ destination: uploadTmpRoot });
 const mediaUpload = multer({
-  storage: uploadStorage,
+  storage: mediaUploadStorage,
   limits: uploadLimits,
 });
 const apkUpload = multer({
@@ -169,6 +177,8 @@ app.use((req, res, next) => {
 });
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (error instanceof EncryptionMigrationError) return res.status(409).json({ error: error.message });
+  if (error instanceof LibraryLockedError) return res.status(503).json({ error: error.message });
   if (error instanceof multer.MulterError) {
     const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
     return res.status(status).json({ error: uploadLimitMessage(error.code) });
@@ -197,6 +207,7 @@ export const apiServer = app.listen(port, host, () => {
   // Caught, not floating: an unhandled rejection here (a transcode failure, or
   // the indexer racing a deleted row into a foreign-key error) exits the whole
   // server. Background work failing must not take the API down with it.
+  void recoverFileMigrations().catch(() => console.error("Could not resume encryption migration."));
   void getFfmpegStatus()
     .then((status) => {
       if (!status.available) {

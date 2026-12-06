@@ -1,52 +1,71 @@
-// Checks that every row in the database has its file on disk, at the right size.
-//   node scripts/verify-data.js             -> checks ./data
-//   node scripts/verify-data.js /mnt/usb/data -> checks a copy on another disk
-// Exit code 1 = something is missing, so it can gate a migration script.
-import D from "better-sqlite3";
-import fs from "node:fs";
+// Run against a stopped library or an extracted backup. Configure
+// FILE_ENCRYPTION_KEY_FILE separately when verifying Secure libraries.
+import Database from "better-sqlite3";
 import path from "node:path";
-const root = process.argv[2] || "data";
-const db = new D(`${root}/gallery.sqlite`, { readonly: true });
-const users = new Map(
-  db
-    .prepare("SELECT id, storageRoot FROM users")
-    .all()
-    .map((user) => [user.id, user]),
-);
-const storage = (userId) =>
-  users.get(userId)?.storageRoot ? path.resolve(users.get(userId).storageRoot) : path.join(root, "storage");
+import { register } from "tsx/esm/api";
+
+const root = path.resolve(process.argv[2] || "data");
+process.env.DATA_ROOT = root;
+register();
+const { openPayload } = await import("../server/src/fileCipher.ts");
+const { payloadChecksum } = await import("../server/src/payloadWrites.ts");
+const { libraryKey } = await import("../server/src/libraryKeys.ts");
+const { libraryInventory } = await import("../server/src/libraryInventory.ts");
+const { encryptedDriveBytes } = await import("../server/src/encryptedDriveUpload.ts");
+
+const db = new Database(path.join(root, "gallery.sqlite"), { readonly: true });
 let bad = 0;
-const check = (root, rel, size) => {
-  if (!rel) return;
+for (const user of db.prepare("SELECT * FROM users").all()) {
+  const base = user.storageRoot ? path.resolve(user.storageRoot) : path.join(root, "storage");
+  const storage = user.fileGeneration ? path.join(base, ".omnio-libraries", user.id, user.fileGeneration) : base;
+  let key;
   try {
-    const s = fs.statSync(`${root}/${rel}`);
-    if (size != null && s.size !== size) (console.log("SIZE", rel, s.size, "!=", size), bad++);
+    key = libraryKey(user);
   } catch {
-    (console.log("MISSING", `${root}/${rel}`), bad++);
+    console.error("LOCKED", user.username);
+    bad++;
+    continue;
   }
-};
-for (const r of db.prepare("SELECT userId,storagePath,thumbnailPath,previewPath,sizeBytes FROM media_items").all()) {
-  check(`${storage(r.userId)}/originals`, r.storagePath, r.sizeBytes);
-  check(`${storage(r.userId)}/thumbs`, r.thumbnailPath);
-  check(`${storage(r.userId)}/thumbs`, r.previewPath);
-}
-for (const r of db.prepare("SELECT userId,storagePath,sizeBytes FROM drive_items WHERE isFolder=0").all()) {
-  check(`${storage(r.userId)}/drive`, r.storagePath, r.sizeBytes);
-}
-for (const r of db
-  .prepare(
-    "SELECT a.ownerUserId,i.albumId,i.storagePath,i.thumbnailPath,i.previewPath,i.sizeBytes FROM album_items i JOIN albums a ON a.id=i.albumId",
-  )
-  .all()) {
-  check(`${storage(r.ownerUserId)}/albums/${r.albumId}/originals`, r.storagePath, r.sizeBytes);
-  check(`${storage(r.ownerUserId)}/albums/${r.albumId}/thumbs`, r.thumbnailPath);
-  check(`${storage(r.ownerUserId)}/albums/${r.albumId}/thumbs`, r.previewPath);
-}
-for (const r of db
-  .prepare("SELECT userId,tempPath,uploadedBytes FROM drive_upload_sessions WHERE uploadedBytes > 0")
-  .all()) {
-  check(`${storage(r.userId)}/drive_uploads`, r.tempPath, r.uploadedBytes);
+  for (const item of libraryInventory(user.id, db)) {
+    const source = path.join(storage, item.relative);
+    try {
+      const file = await openPayload(source, key);
+      try {
+        if (item.size != null && item.size !== file.size) throw new Error("Size differs from database");
+      } finally {
+        await file.close();
+      }
+      const checksum = await payloadChecksum(source, key);
+      if (item.checksum && checksum !== item.checksum) throw new Error("Checksum differs from database");
+    } catch (error) {
+      if (item.optional && error.code === "ENOENT") continue;
+      console.error("BAD FILE", user.username, item.relative, error.message);
+      bad++;
+    }
+  }
+  for (const session of db
+    .prepare("SELECT * FROM drive_upload_sessions WHERE userId = ? AND uploadedBytes > 0")
+    .all(user.id)) {
+    try {
+      const source = path.join(storage, "drive_uploads", session.tempPath);
+      if (key) {
+        for await (const _chunk of encryptedDriveBytes(source, session.uploadedBytes, key)) {
+          // Consume and authenticate the committed upload bytes.
+        }
+      } else {
+        const file = await openPayload(source);
+        try {
+          if (file.size < session.uploadedBytes) throw new Error("Upload staging file is too short");
+        } finally {
+          await file.close();
+        }
+      }
+    } catch (error) {
+      console.error("BAD UPLOAD", user.username, session.tempPath, error.message);
+      bad++;
+    }
+  }
 }
 db.close();
 console.log(bad ? `${bad} PROBLEM(S)` : "all OK");
-if (bad) process.exit(1);
+if (bad) process.exitCode = 1;

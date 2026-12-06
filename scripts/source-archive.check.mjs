@@ -15,6 +15,9 @@ try {
     "server/src/index.ts",
     "server/.env",
     "server/key.pem",
+    "server/file-recovery-key",
+    "server/test-data.omnio-file-key",
+    "admin/omnio-file-recovery-key.txt",
     "desktop/node_modules/secret.txt",
     "desktop/src-tauri/target/private.txt",
     "desktop/src-tauri/tauri.conf.json",
@@ -50,6 +53,7 @@ try {
     assert.ok(contents.includes(`omnio/${file}\n`), `missing source: ${file}`);
   assert.doesNotMatch(contents, /node_modules|target\/|__pycache__|local\.properties|key\.pem|\/\.env\n/);
   assert.doesNotMatch(contents, /release\.properties|DEPLOYMENT_local\.md|login\.(png|jpg)/);
+  assert.doesNotMatch(contents, /file-recovery-key|omnio-file-key/);
   console.log("source archive check passed");
 } finally {
   await fs.rm(temp, { recursive: true, force: true });

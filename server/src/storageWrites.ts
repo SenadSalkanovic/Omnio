@@ -1,3 +1,5 @@
+import { assertLibraryWritable } from "./libraryMigration.js";
+import { libraryKey } from "./libraryKeys.js";
 import type { RequestHandler } from "express";
 import fsp from "node:fs/promises";
 import { getUserById } from "./repositories.js";
@@ -44,10 +46,15 @@ export function storageWrite(handler: RequestHandler, acquire = beginStorageWrit
         }
         req.user = user;
       }
+      const owner = req.user || (req.album && getUserById(req.album.ownerUserId));
+      if (owner) {
+        assertLibraryWritable(owner.id);
+        libraryKey(owner);
+      }
       return await handler(req, res, next);
     } catch (error) {
+      if (req.file?.path) await fsp.unlink(req.file.path).catch(() => undefined);
       if (error instanceof StorageBusyError) {
-        if (req.file?.path) await fsp.unlink(req.file.path).catch(() => undefined);
         return res.status(409).json({ error: error.message });
       }
       return next(error);

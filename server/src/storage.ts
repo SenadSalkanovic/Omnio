@@ -1,3 +1,6 @@
+import { openPayload, payloadBytes } from "./fileCipher.js";
+import { ensurePayloadDirectory, syncDirectory, writePayload } from "./payloadWrites.js";
+import { LibraryLockedError, libraryKey, recoveryKeyPath } from "./libraryKeys.js";
 import type { Request, Response } from "express";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -5,7 +8,7 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { dataRoot, storageRootAllowlist, temporaryShareRoot } from "./config.js";
-import { all, run } from "./db.js";
+import { all, durableTransaction, run } from "./db.js";
 import { beginStorageMigration } from "./storageWrites.js";
 import type { AlbumItemRow, DbUser, DriveRow, DriveUploadRow, MediaRow } from "./types.js";
 
@@ -25,9 +28,16 @@ export function normalizeUserStorageRoot(value: unknown) {
     throw new StorageRootError("Invalid storage path.");
   }
   const resolved = path.resolve(raw);
-  if (resolved === temporaryShareRoot || resolved.startsWith(temporaryShareRoot + path.sep) || temporaryShareRoot.startsWith(resolved + path.sep)) {
+  if (
+    resolved === temporaryShareRoot ||
+    resolved.startsWith(temporaryShareRoot + path.sep) ||
+    temporaryShareRoot.startsWith(resolved + path.sep)
+  ) {
     throw new StorageRootError("User storage must be separate from temporary share storage.");
   }
+  const keyPath = recoveryKeyPath();
+  if (keyPath === resolved || keyPath.startsWith(resolved + path.sep))
+    throw new StorageRootError("User storage must be separate from the recovery key.");
   const allowed = storageRootAllowlist.some((base) => resolved === base || resolved.startsWith(base + path.sep));
   if (!allowed) {
     throw new StorageRootError(
@@ -40,8 +50,9 @@ export function normalizeUserStorageRoot(value: unknown) {
 
 // A user's storage base: their own storageRoot when set, otherwise the shared
 // data directory. Both cases lay out the same four subdirectories.
-function storageBaseFor(user: DbUser) {
-  return user.storageRoot ? path.resolve(user.storageRoot) : path.join(dataRoot, "storage");
+export function storageBaseFor(user: DbUser) {
+  const base = user.storageRoot ? path.resolve(user.storageRoot) : path.join(dataRoot, "storage");
+  return user.fileGeneration ? path.join(base, ".omnio-libraries", user.id, user.fileGeneration) : base;
 }
 
 export function storageRootsForUser(user: DbUser) {
@@ -88,14 +99,23 @@ export async function moveUserStoredFiles(fromUser: DbUser, toUser: DbUser) {
       const destination = safeStorageAbsolute(toRoot, relative);
       if (source === destination) return;
       const checksum = await hashFile(source);
-      await fsp.mkdir(path.dirname(destination), { recursive: true });
+      await ensurePayloadDirectory(path.dirname(destination));
       try {
         await fsp.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
         copied.push(destination);
       } catch (error: any) {
         if (error.code !== "EEXIST") throw error;
       }
-      if (await hashFile(destination) !== checksum) throw new Error(`Storage copy verification failed: ${relative}`);
+      if ((await hashFile(destination)) !== checksum) throw new Error(`Storage copy verification failed: ${relative}`);
+      if (fromUser.fileGeneration) {
+        const handle = await fsp.open(destination, "r+");
+        try {
+          await handle.sync();
+        } finally {
+          await handle.close();
+        }
+        await syncDirectory(path.dirname(destination));
+      }
       sources.add(source);
     };
     for (const item of all<MediaRow>("SELECT * FROM media_items WHERE userId = ?", [fromUser.id])) {
@@ -114,7 +134,8 @@ export async function moveUserStoredFiles(fromUser: DbUser, toUser: DbUser) {
       }
     }
     const albumItems = all<AlbumItemRow>(
-      "SELECT i.* FROM album_items i JOIN albums a ON a.id = i.albumId WHERE a.ownerUserId = ?", [fromUser.id],
+      "SELECT i.* FROM album_items i JOIN albums a ON a.id = i.albumId WHERE a.ownerUserId = ?",
+      [fromUser.id],
     );
     for (const item of albumItems) {
       const oldAlbum = albumRootsForOwner(fromUser, item.albumId);
@@ -123,10 +144,12 @@ export async function moveUserStoredFiles(fromUser: DbUser, toUser: DbUser) {
       await copy(oldAlbum.thumbs, newAlbum.thumbs, item.thumbnailPath);
       await copy(oldAlbum.thumbs, newAlbum.thumbs, item.previewPath);
     }
-    run("UPDATE users SET storageRoot = ? WHERE id = ?", [toUser.storageRoot, fromUser.id]);
+    durableTransaction(() => run("UPDATE users SET storageRoot = ? WHERE id = ?", [toUser.storageRoot, fromUser.id]));
     committed = true;
     for (const source of sources) {
-      await fsp.unlink(source).catch((error) => console.warn("Storage moved, old copy could not be removed:", source, error));
+      await fsp
+        .unlink(source)
+        .catch((error) => console.warn("Storage moved, old copy could not be removed:", source, error));
     }
   } finally {
     if (!committed) {
@@ -247,55 +270,58 @@ export function parseByteRange(range: string, size: number) {
   return { start, end: Math.min(requestedEnd, size - 1) };
 }
 
-export function sendStoredFile(req: Request, res: Response, root: string, relativePath: string) {
+export async function sendStoredFile(req: Request, res: Response, root: string, relativePath: string, owner?: DbUser) {
   let absolute: string;
   try {
     absolute = safeStorageAbsolute(root, relativePath);
   } catch {
     return res.status(400).json({ error: "Invalid storage path." });
   }
-  let stat: fs.Stats;
+  let file: Awaited<ReturnType<typeof openPayload>>;
   try {
-    stat = fs.statSync(absolute);
+    file = await openPayload(absolute, owner && libraryKey(owner));
+  } catch (error) {
+    res.removeHeader("Content-Disposition");
+    res.setHeader("Cache-Control", "no-store");
+    if (error instanceof LibraryLockedError) return res.status(503).json({ error: error.message });
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return res.status(404).json({ error: "File not found." });
+    return res.status(500).json({ error: "Stored file could not be opened." });
+  }
+  try {
+    const size = file.size;
+    res.setHeader("Accept-Ranges", "bytes");
+    const range = req.header("range");
+    const parsed = range && parseByteRange(range, size);
+    if (range && !parsed) {
+      res.setHeader("Content-Range", `bytes */${size}`);
+      return res.status(416).end();
+    }
+    res.setHeader("Content-Length", parsed ? parsed.end - parsed.start + 1 : size);
+    if (parsed) {
+      res.status(206);
+      res.setHeader("Content-Range", `bytes ${parsed.start}-${parsed.end}/${size}`);
+    }
+    if (req.method === "HEAD" || !size) return res.end();
+    await pipeline(file.bytes(parsed ? parsed.start : undefined, parsed ? parsed.end : undefined), res);
   } catch {
-    return res.status(404).json({ error: "File not found." });
+    res.destroy();
+  } finally {
+    await file.close();
   }
-  const size = stat.size;
-  res.setHeader("Accept-Ranges", "bytes");
-  const range = req.header("range");
-  if (!range) {
-    res.setHeader("Content-Length", size);
-    return pipeStoredFile(absolute, res, {});
-  }
-  const parsed = parseByteRange(range, size);
-  if (!parsed) {
-    res.setHeader("Content-Range", `bytes */${size}`);
-    return res.status(416).end();
-  }
-  const { start, end } = parsed;
-  res.status(206);
-  res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
-  res.setHeader("Content-Length", end - start + 1);
-  return pipeStoredFile(absolute, res, { start, end });
-}
-
-function pipeStoredFile(absolute: string, res: Response, streamOptions: { start?: number; end?: number }) {
-  const source = fs.createReadStream(absolute, streamOptions);
-  // pipeline, not pipe: pipe only unpipes when the client disconnects mid-stream
-  // and leaves the read stream open, leaking one fd per aborted request — and
-  // every video seek and fast thumbnail scroll aborts one. pipeline destroys the
-  // source instead. Headers are already sent, so an error can only abort.
-  void pipeline(source, res).catch(() => res.destroy());
 }
 
 // Copies a stored file to a new location/name (used to import gallery media
 // into an album). Both paths are validated against their roots.
-export async function copyStoredFile(fromRoot: string, fromRel: string, toRoot: string, toRel: string) {
+export async function copyStoredFile(fromRoot: string, fromRel: string, toRoot: string, toRel: string, key?: Buffer) {
   if (!fromRel || !toRel) return;
   const from = safeStorageAbsolute(fromRoot, fromRel);
   const to = safeStorageAbsolute(toRoot, toRel);
-  await fsp.mkdir(path.dirname(to), { recursive: true });
-  await fsp.copyFile(from, to);
+  if (key) {
+    await writePayload(to, payloadBytes(from, key), key);
+  } else {
+    await fsp.mkdir(path.dirname(to), { recursive: true });
+    await fsp.copyFile(from, to);
+  }
 }
 
 export async function unlinkStoredFile(root: string, relativePath: string) {

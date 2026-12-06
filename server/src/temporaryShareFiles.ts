@@ -2,16 +2,23 @@
 import { constants } from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, scrypt } from "node:crypto";
+import { promisify } from "node:util";
 
 export const shareLifetimeMs = 24 * 60 * 60 * 1000;
 export const shareIdPattern = /^[a-f0-9]{64}$/;
 export const shareFilePattern = /^[a-f0-9-]{36}$/;
+const scryptAsync = promisify(scrypt);
+export async function shareFileKey(password: string, id: string) {
+  return (await scryptAsync(password, Buffer.from(id, "hex"), 32)) as Buffer;
+}
+
 export type ShareManifest = {
   version: 1;
   id: string;
   expiresAt: number;
   passwordHash: string;
+  encrypted?: true;
   items: Array<{ id: string; name: string; size: number; checksum: string }>;
 };
 
@@ -59,6 +66,7 @@ export async function readShareManifest(root: string, id: string): Promise<Share
     const value = JSON.parse(await file.readFile("utf8")) as ShareManifest;
     if (
       value.version !== 1 ||
+      (value.encrypted !== undefined && value.encrypted !== true) ||
       value.id !== id ||
       !Number.isSafeInteger(value.expiresAt) ||
       !/^\$2[aby]\$12\$[./A-Za-z0-9]{53}$/.test(value.passwordHash) ||
